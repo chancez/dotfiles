@@ -32,6 +32,7 @@ save_sessions = true
 vim = true
 
 [hosts.white]
+[hosts.dune]
 
 [[commands]]
 name = "claude"
