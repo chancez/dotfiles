@@ -1,6 +1,8 @@
 # Do not invalidate the cache when we modify the Dockerfile/.dockerignore
 Dockerfile
 .dockerignore
+# Repo tasks for building and running this image; not used inside it.
+mise.toml
 
 # Claude Code runtime state and git worktrees live here; never copy into the image.
 .claude

@@ -1,0 +1,31 @@
+# Tasks for testing the Linux setup. The global mise config lives in mise/.config/mise; this
+# file only applies inside this repo.
+
+[tasks."docker:build"]
+description = "Build the devcontainer image from the working tree"
+dir = "{{config_root}}"
+# The token only lifts GitHub API rate limits; it is passed as a build secret, never stored.
+run = """
+MISE_GITHUB_TOKEN="$(gh auth token)" docker buildx build \
+  --secret id=MISE_GITHUB_TOKEN,env=MISE_GITHUB_TOKEN \
+  --tag dotfiles:latest "$@" .
+"""
+
+[tasks."docker:run"]
+description = "Start a throwaway devcontainer shell with the current directory at /work"
+depends = ["docker:build"]
+# Interactive: connect the container straight to the terminal.
+raw = true
+# Docker Desktop exposes the host ssh agent at /run/host-services/ssh-auth.sock, which the
+# github ssh rewrite in .gitconfig needs.
+run = """
+tty=; [ -t 0 ] && tty=--tty
+docker run --rm --interactive $tty \
+  --hostname devctr \
+  -e TERM -e COLORTERM \
+  -v /run/host-services/ssh-auth.sock:/run/host-services/ssh-auth.sock \
+  -e SSH_AUTH_SOCK=/run/host-services/ssh-auth.sock \
+  -v "$PWD:/work" -w /work \
+  dotfiles:latest "$@"
+"""
+
