@@ -4,3 +4,7 @@ Dockerfile
 
 # Claude Code runtime state and git worktrees live here; never copy into the image.
 .claude
+.worktrees
+
+# History is not needed in the image.
+.git
