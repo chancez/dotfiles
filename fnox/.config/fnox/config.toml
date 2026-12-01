@@ -1,0 +1,17 @@
+# Global fnox config: providers and secrets for every directory on this machine.
+#
+# local.toml holds what only some hosts have, such as the work 1Password account. mise writes it on
+# every host, empty unless that host's mise env replaces it, because a missing import is an error.
+import = ["local.toml"]
+
+[providers.op_personal]
+type = "1password"
+account = "chancez.1password.com"
+vault = "Personal"
+
+# The daemon keeps resolved values in memory only. Without it every read calls op, and each op call
+# from a new terminal session asks for Touch ID.
+[daemon]
+enabled = true
+cache_ttl = "8h"
+max_cache_ttl = "12h"
