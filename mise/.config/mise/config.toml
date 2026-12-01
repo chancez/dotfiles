@@ -189,8 +189,9 @@ fish         = false
 [bootstrap.user]
 login_shell = "zsh"
 
+# ~/.dotfiles is not listed: `mise bootstrap --from` clones it on a new host, and a repos entry
+# would check out and pull its ref on every bootstrap, whatever branch is checked out.
 [bootstrap.repos]
-"~/.dotfiles" = { url = "https://github.com/chancez/dotfiles.git", ref = "master" }
 "~/projects/cm" = { url = "https://github.com/chancez/cm.git" }
 "~/projects/agora" = { url = "https://github.com/chancez/agora.git" }
 "~/projects/gr" = { url = "https://github.com/chancez/gr.git" }
