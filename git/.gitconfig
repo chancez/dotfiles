@@ -1,7 +1,7 @@
 [user]
   name = Chance Zibolski
   email = chance.zibolski@gmail.com
-  signingkey = ~/.ssh/id_ed25519
+  signingkey = ~/.ssh/personal.pub
 [github]
   user = chancez
 [color]
