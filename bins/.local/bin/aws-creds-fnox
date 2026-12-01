@@ -1,0 +1,27 @@
+#!/bin/sh
+# Prints AWS keys held in fnox in the format credential_process expects.
+#
+# Usage: aws-creds-fnox PREFIX
+#
+#   [profile bedrock]
+#   credential_process = aws-creds-fnox BEDROCK
+#
+# Reads the fnox secrets PREFIX_AWS_ACCESS_KEY_ID and PREFIX_AWS_SECRET_ACCESS_KEY. Every AWS SDK and
+# the CLI run credential_process themselves when they need credentials, so no program has to be
+# wrapped and no key sits in the environment. The fnox daemon caches the values, so 1Password is asked
+# once per cache period rather than once per process.
+set -eu
+
+if [ $# -ne 1 ]; then
+  echo "usage: aws-creds-fnox PREFIX" >&2
+  exit 2
+fi
+id="$1_AWS_ACCESS_KEY_ID"
+secret="$1_AWS_SECRET_ACCESS_KEY"
+
+# From / so a project's fnox.toml cannot change which secrets these names resolve to.
+cd /
+fnox export --format json "$id" "$secret" |
+  jq -e --arg id "$id" --arg secret "$secret" '
+    {Version: 1, AccessKeyId: .secrets[$id], SecretAccessKey: .secrets[$secret]} |
+    select(.AccessKeyId and .SecretAccessKey)'
