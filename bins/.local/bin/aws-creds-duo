@@ -1,0 +1,54 @@
+#!/bin/sh
+# A credential_process for duo-sso: logs in only when the session is about to expire, then prints it.
+#
+# Usage: aws-creds-duo PROFILE
+#
+#   [profile covalentio]
+#   credential_process = aws-creds-duo covalentio
+#
+# PROFILE names a profile in ~/.config/duo-sso/config.json. Every AWS SDK runs this when it needs
+# credentials, which covers kubectl's `aws eks get-token` and kubeswitch's EKS store without editing
+# a kubeconfig, and it reruns it once the printed Expiration passes.
+#
+# duo-sso writes to its own files rather than ~/.aws. Keys in ~/.aws/credentials take precedence over
+# credential_process, so a session left there would be used, and fail, after it expired.
+set -eu
+
+if [ $# -ne 1 ]; then
+  echo "usage: aws-creds-duo PROFILE" >&2
+  exit 2
+fi
+profile=$1
+dir="${XDG_CACHE_HOME:-$HOME/.cache}/duo-sso"
+creds="$dir/credentials"
+mkdir -p -m 700 "$dir"
+
+# Several kubectl calls at once would each start a browser login. The lock makes them wait for one.
+set -- duo-sso -profile "$profile" -valid-session-threshold 300 \
+  -aws-credentials-file "$creds" -aws-config-file "$dir/config"
+if command -v flock > /dev/null; then
+  set -- flock -w 300 "$dir/lock" "$@"
+else
+  set -- lockf -k -t 300 "$dir/lock" "$@"
+fi
+# stdout carries the credentials, so duo-sso's messages go to stderr.
+"$@" >&2
+
+awk -v want="[$profile]" '
+  /^\[/ { in_section = ($0 == want); next }
+  in_section {
+    split($0, kv, /[ \t]*=[ \t]*/)
+    v[kv[1]] = substr($0, index($0, "=") + 1)
+    sub(/^[ \t]+/, "", v[kv[1]])
+  }
+  END {
+    if (!v["aws_access_key_id"] || !v["aws_secret_access_key"]) {
+      print "aws-creds-duo: no credentials for " want > "/dev/stderr"
+      exit 1
+    }
+    printf "{\"Version\":1,\"AccessKeyId\":\"%s\",\"SecretAccessKey\":\"%s\"", v["aws_access_key_id"], v["aws_secret_access_key"]
+    if (v["aws_session_token"]) printf ",\"SessionToken\":\"%s\"", v["aws_session_token"]
+    if (v["x_security_token_expires"]) printf ",\"Expiration\":\"%s\"", v["x_security_token_expires"]
+    print "}"
+  }
+' "$creds"
