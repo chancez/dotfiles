@@ -29,3 +29,51 @@ docker run --rm --interactive $tty \
   dotfiles:latest "$@"
 """
 
+# The test VM gets its own LIMA_HOME so it always uses this checkout's lima config, rather than
+# whichever checkout ~/.lima links to, and stays out of the way of other lima instances.
+# Kept small because Docker Desktop's VM is usually running alongside it.
+[tasks."vm:create"]
+description = "Create and provision the dotfiles test VM from this checkout's current branch"
+env = { LIMA_HOME = "{{env.HOME}}/.local/state/dotfiles-lima" }
+# The guest clones the branch through lima's read-only home mount, so commit what you want
+# tested. Provisioning runs `mise bootstrap` and takes a while on first boot.
+run = """
+set -eu
+mkdir -p "$LIMA_HOME/_config"
+ln -sfn "{{config_root}}/lima/.lima/_config/default.yaml" "$LIMA_HOME/_config/default.yaml"
+branch="$(git -C "{{config_root}}" branch --show-current)"
+# lima 1.2 drops params set outside the instance template, so the source goes in through env,
+# which it merges from override.yaml and exports in the guest.
+printf 'env:\n  DOTFILES_FROM: "%s?ref=%s"\n' "{{config_root}}" "$branch" \
+  > "$LIMA_HOME/_config/override.yaml"
+limactl start --tty=false --timeout=60m --name=dotfiles \
+  --cpus=2 --memory=4 --disk=40 \
+  template://ubuntu-24.04
+# lima reports READY even when a provision script fails.
+if ! limactl shell --workdir / dotfiles sh -c 'test -e ~/.setup_done'; then
+  echo "provisioning failed, see: limactl shell dotfiles sudo cat /var/log/cloud-init-output.log" >&2
+  exit 1
+fi
+"""
+
+[tasks."vm:shell"]
+description = "Open a shell in the dotfiles test VM"
+env = { LIMA_HOME = "{{env.HOME}}/.local/state/dotfiles-lima" }
+raw = true
+run = 'limactl shell --workdir "~" dotfiles "$@"'
+
+[tasks."vm:ssh"]
+description = "ssh into the dotfiles test VM with kitten ssh"
+env = { LIMA_HOME = "{{env.HOME}}/.local/state/dotfiles-lima" }
+raw = true
+run = 'kitten ssh -F "$LIMA_HOME/dotfiles/ssh.config" lima-dotfiles "$@"'
+
+[tasks."vm:stop"]
+description = "Stop the dotfiles test VM"
+env = { LIMA_HOME = "{{env.HOME}}/.local/state/dotfiles-lima" }
+run = "limactl stop dotfiles"
+
+[tasks."vm:delete"]
+description = "Delete the dotfiles test VM"
+env = { LIMA_HOME = "{{env.HOME}}/.local/state/dotfiles-lima" }
+run = "limactl delete --force dotfiles"

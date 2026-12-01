@@ -5,14 +5,9 @@ provision:
     set -eux -o pipefail
     export DEBIAN_FRONTEND=noninteractive
 
-    apt update -y
-    # Utilities to always install
-    apt install -y gpg wget curl tcpdump jq git unzip net-tools
-
-    # install kitty so that kitty ssh kitten works as expected
-    apt install -y kitty
-    # for kitty terminal when sshing into the VM
-    echo 'Defaults env_keep += "TERM TERMINFO"' > /etc/sudoers.d/preserve-terminfo
+    # Only what mise needs to start; everything else is in config.linux.toml.
+    apt-get update -y
+    apt-get install -y ca-certificates curl git
 
 
 - mode: data
@@ -46,42 +41,23 @@ provision:
       exit 0
     fi
 
-    touch ~/.setup_done
-
-    # Utilities and tools for development
-    sudo apt install -y zsh stow
-    # clangd publishes no linux-arm64 release, so arm64 guests take it from apt
-    sudo apt install -y clangd
-
-    # For python to be built via mise pyenv
-    # https://github.com/pyenv/pyenv/wiki#suggested-build-environment
-    sudo apt install -y make build-essential libssl-dev zlib1g-dev \
-    libbz2-dev libreadline-dev libsqlite3-dev curl git \
-    libncursesw5-dev xz-utils tk-dev libxml2-dev libxmlsec1-dev libffi-dev liblzma-dev
-
-    # Install mise
     curl https://mise.run | sh
-    ~/.local/bin/mise --version
-
-    # Let mise skip its own clangd, which has no linux-arm64 release, and use the apt one
-    # installed above. conf.d is untouched by `mise dotfiles apply`, which links config.toml
-    # and its siblings only.
-    mkdir -p ~/.config/mise/conf.d
-    printf '[settings]\ndisable_tools = ["github:clangd/clangd"]\n' \
-        > ~/.config/mise/conf.d/no-clangd.toml
-
-    # Configure dotfiles
-    git clone https://github.com/chancez/dotfiles.git ~/.dotfiles
-    cd ~/.dotfiles
-    # Remove existing zshrc to avoid conflicts
-    if ! [[ -L ~/.zshrc ]]; then
-      rm ~/.zshrc
-    fi
-    ./setup.sh
+    # git/.gitconfig rewrites github.com https URLs to ssh once it is linked, and provisioning
+    # has no forwarded agent. Everything bootstrap fetches is public.
+    # DOTFILES_FROM overrides the repository, e.g. `mise run vm:create` points it at the local
+    # checkout, which the guest sees through the read-only home mount.
+    # MISE_PREFER_OFFLINE (env below) cuts mise's version fetch timeout to 3s, which a first
+    # bootstrap exceeds.
+    GIT_CONFIG_GLOBAL=/dev/null MISE_PREFER_OFFLINE= ~/.local/bin/mise bootstrap --yes \
+      --from "${DOTFILES_FROM:-https://github.com/chancez/dotfiles.git}" \
+      --from-dir ~/.dotfiles --config-dir mise/.config/mise
 
     # Use copilot credentials from host
     mkdir -p ~/.config/github-copilot
-    ln -s /Users/chancez/.config/github-copilot/apps.json ~/.config/github-copilot/apps.json
+    ln -sf /Users/chancez/.config/github-copilot/apps.json ~/.config/github-copilot/apps.json
+
+    # Only after everything above succeeded, so a failed setup runs again on the next boot.
+    touch ~/.setup_done
 
 user:
   name: chancez
