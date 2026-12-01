@@ -5,6 +5,9 @@ lockfile = true
 # Only the platforms these dotfiles run on. The default also locks windows, musl and Intel macOS,
 # and resolving those for every tool after each install is slow and has timed out on python.
 lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64"]
+# Right after a large install, mise's version list fetches stall (a request curl finishes in
+# 50ms times out), which fails bootstrap on new hosts. The default is 20s, or 3s offline.
+fetch_remote_versions_timeout = "3m"
 minimum_release_age = "7d"
 minimum_release_age_excludes = ["github:chancez/cm", "github:chancez/kspaces"]
 legacy_version_file = false
