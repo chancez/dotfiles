@@ -200,13 +200,15 @@ login_shell = "zsh"
 "~/projects/gr" = { url = "https://github.com/chancez/gr.git" }
 "~/projects/kspaces" = { url = "https://github.com/chancez/kspaces.git" }
 
+# On a fresh host mise is not on $PATH yet (the shell rc files that add it have not run), and
+# these install tasks call it by name.
 [tasks.bootstrap]
-run = [
-  "cd ~/projects/cm && mise run install",
-  "cd ~/projects/agora && mise run install",
-  "cd ~/projects/gr && mise run install",
-  "cd ~/projects/kspaces && mise run install",
-]
+run = """
+export PATH="$(dirname '{{mise_bin}}'):$PATH"
+for repo in cm agora gr kspaces; do
+  (cd ~/projects/$repo && mise run install)
+done
+"""
 
 # Dotfiles: replaces GNU Stow (setup.sh). `symlink-each` mirrors `stow --no-folding`
 # (real target dir, per-file symlinks) so apps can still write generated files into
