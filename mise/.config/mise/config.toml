@@ -177,9 +177,8 @@ dyff = "latest"
 oh-my-pi = { version = "latest", rename_exe = "omp" }
 "github:skardyy/mcat" = "latest"
 
-# Shell activation is intentionally omitted: shims are on $PATH via zsh/.config/zsh/paths.zsh
-# (mise activate breaks kitten ssh). Disable every target explicitly so a future default can't
-# start writing into rc files.
+# .zshrc runs `mise activate` itself and paths.zsh puts the shims on $PATH. Disable every
+# target explicitly so bootstrap never writes activation into rc files.
 [bootstrap.mise_shell_activate]
 zprofile     = false
 zshrc        = false
