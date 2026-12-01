@@ -77,6 +77,8 @@ _cm_kitty_env_refresh() {
   [[ $KITTY_PID == ${_cm_kitty_checked-} ]] && return 0
   typeset -g _cm_kitty_checked=$KITTY_PID
   eval "$(command cm get-env "$CM_SESSION" --format=posix 2>/dev/null)"
+  # The client's SSH_AUTH_SOCK is one candidate, not the answer. See ssh.zsh.
+  (( $+functions[ssh_agent_select] )) && ssh_agent_select
   return 0
 }
 add-zsh-hook preexec _cm_kitty_env_refresh

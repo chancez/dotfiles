@@ -17,22 +17,26 @@ _ssh_agent_alive() {
   (( $? != 2 ))
 }
 
-# On macOS this is a link to the socket in 1Password's group container, whose path has a space in it.
-_ssh_agent_sock="$HOME/.1password/agent.sock"
-# sshd puts a forwarded agent at ssh-XXXXXXXXXX/agent.<pid> in its temp dir. $SSH_CONNECTION cannot
-# tell: a shell started by anything reached over ssh inherits it along with whatever agent it had.
-if [[ $SSH_AUTH_SOCK == */ssh-*/agent.<-> ]] && _ssh_agent_alive "$SSH_AUTH_SOCK"; then
-  :
-elif _ssh_agent_alive "$_ssh_agent_sock"; then
-  export SSH_AUTH_SOCK="$_ssh_agent_sock"
-  unset SSH_AGENT_PID
-fi
+# A function rather than top-level code so kitty.zsh can choose again after `cm get-env` replaces
+# SSH_AUTH_SOCK with whatever the latest cm client had, which on macOS is launchd's agent.
+ssh_agent_select() {
+  # On macOS this is a link to the socket in 1Password's group container, whose path has a space in it.
+  local sock="$HOME/.1password/agent.sock"
+  # sshd puts a forwarded agent at ssh-XXXXXXXXXX/agent.<pid> in its temp dir. $SSH_CONNECTION cannot
+  # tell: a shell started by anything reached over ssh inherits it along with whatever agent it had.
+  if [[ $SSH_AUTH_SOCK == */ssh-*/agent.<-> ]] && _ssh_agent_alive "$SSH_AUTH_SOCK"; then
+    return 0
+  elif _ssh_agent_alive "$sock"; then
+    export SSH_AUTH_SOCK="$sock"
+    unset SSH_AGENT_PID
+    return 0
+  fi
 
-if ! _ssh_agent_alive "$SSH_AUTH_SOCK"; then
-  _ssh_agent_sock="${XDG_CACHE_HOME:-$HOME/.cache}/ssh/agent.sock"
+  _ssh_agent_alive "$SSH_AUTH_SOCK" && return 0
 
-  if ! _ssh_agent_alive "$_ssh_agent_sock"; then
-    mkdir -p -m 700 "$_ssh_agent_sock:h"
+  sock="${XDG_CACHE_HOME:-$HOME/.cache}/ssh/agent.sock"
+  if ! _ssh_agent_alive "$sock"; then
+    mkdir -p -m 700 "$sock:h"
 
     # Shells starting at once all get here. Only one process can bind the socket, so they end up
     # sharing one agent. A socket left by a dead agent, as after a reboot, blocks the bind and must be
@@ -42,18 +46,17 @@ if ! _ssh_agent_alive "$SSH_AUTH_SOCK"; then
     # `zsystem flock` does not create the lock file, and a wedged holder only delays startup by 5s.
     (
       if zmodload zsh/system 2> /dev/null && zsystem supports flock 2> /dev/null; then
-        : >> "$_ssh_agent_sock.lock"
-        zsystem flock -t 5 "$_ssh_agent_sock.lock" 2> /dev/null
+        : >> "$sock.lock"
+        zsystem flock -t 5 "$sock.lock" 2> /dev/null
       fi
-      _ssh_agent_alive "$_ssh_agent_sock" && exit 0
-      rm -f "$_ssh_agent_sock"
-      ssh-agent -a "$_ssh_agent_sock" > /dev/null
+      _ssh_agent_alive "$sock" && exit 0
+      rm -f "$sock"
+      ssh-agent -a "$sock" > /dev/null
     )
   fi
 
-  export SSH_AUTH_SOCK="$_ssh_agent_sock"
+  export SSH_AUTH_SOCK="$sock"
   unset SSH_AGENT_PID
-fi
+}
 
-unfunction _ssh_agent_alive
-unset _ssh_agent_sock
+ssh_agent_select
