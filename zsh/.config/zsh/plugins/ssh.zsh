@@ -1,14 +1,9 @@
 # Provides an ssh-agent to every shell.
 #
-# An inherited agent that answers is used as is: launchd's on macOS, or a forwarded one in an ssh
-# session. A forwarded agent stays tied to its own connection, so two machines connected to the same
-# host never fight over one. Otherwise every shell shares one agent on a fixed socket.
-
-# Apple's ssh-add stores passphrases in the Keychain only when asked to. ssh and git do it through
-# UseKeychain in ~/.ssh/config, which ssh-add does not read.
-if [[ $OSTYPE == darwin* && $commands[ssh-add] == /usr/bin/ssh-add ]]; then
-  ssh-add() { command ssh-add --apple-use-keychain "$@" }
-fi
+# In order: an agent forwarded into an ssh session, 1Password's, any other inherited agent that
+# answers, or one agent on a fixed socket shared by every shell. A forwarded agent stays tied to its
+# own connection, so two machines connected to the same host never fight over one. 1Password's beats
+# launchd's on macOS, which would otherwise always be inherited.
 
 if (( ! $+commands[ssh-agent] )); then
   return 1
@@ -21,6 +16,17 @@ _ssh_agent_alive() {
   SSH_AUTH_SOCK="$1" ssh-add -l > /dev/null 2>&1
   (( $? != 2 ))
 }
+
+# On macOS this is a link to the socket in 1Password's group container, whose path has a space in it.
+_ssh_agent_sock="$HOME/.1password/agent.sock"
+# sshd puts a forwarded agent at ssh-XXXXXXXXXX/agent.<pid> in its temp dir. $SSH_CONNECTION cannot
+# tell: a shell started by anything reached over ssh inherits it along with whatever agent it had.
+if [[ $SSH_AUTH_SOCK == */ssh-*/agent.<-> ]] && _ssh_agent_alive "$SSH_AUTH_SOCK"; then
+  :
+elif _ssh_agent_alive "$_ssh_agent_sock"; then
+  export SSH_AUTH_SOCK="$_ssh_agent_sock"
+  unset SSH_AGENT_PID
+fi
 
 if ! _ssh_agent_alive "$SSH_AUTH_SOCK"; then
   _ssh_agent_sock="${XDG_CACHE_HOME:-$HOME/.cache}/ssh/agent.sock"

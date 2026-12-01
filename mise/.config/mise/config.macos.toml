@@ -115,3 +115,7 @@ spans-displays = false
 # Imperative bits that don't fit `defaults write`, plus a killall to apply changes.
 [bootstrap.hooks.post-defaults]
 run = "bash ~/.dotfiles/macos-defaults-extras.sh"
+
+[dotfiles]
+# One path for 1Password's SSH agent on both platforms, without the space. ssh.zsh uses it.
+"~/.1password/agent.sock" = { source = "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock", mode = "symlink" }
