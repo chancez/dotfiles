@@ -1,0 +1,4 @@
+# auto_env is an early-init setting and cannot live in config.toml. It makes mise load the
+# platform siblings of config.toml (config.linux.toml, config.macos.toml). This directory is
+# the global config dir, so it applies everywhere, not only inside ~/.dotfiles.
+auto_env = true
