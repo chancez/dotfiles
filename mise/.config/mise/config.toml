@@ -2,6 +2,9 @@
 experimental = true
 idiomatic_version_file_enable_tools = ["node"]
 lockfile = true
+# Only the platforms these dotfiles run on. The default also locks windows, musl and Intel macOS,
+# and resolving those for every tool after each install is slow and has timed out on python.
+lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64"]
 minimum_release_age = "7d"
 minimum_release_age_excludes = ["github:chancez/cm", "github:chancez/kspaces"]
 legacy_version_file = false
