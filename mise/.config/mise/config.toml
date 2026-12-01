@@ -116,9 +116,9 @@ rm -f "$MISE_TOOL_INSTALL_PATH"/node_modules/.mise/sql-language-server@*/node_mo
 "npm:typescript-language-server" = { version = "latest", postinstall = "npm install --no-save --prefix $MISE_TOOL_INSTALL_PATH typescript@6" }
 # The release zip holds bin/clangd plus the lib/clang builtin headers, which clangd needs to
 # resolve stddef.h and friends, so take the whole archive rather than one extracted binary.
-# There is no linux-arm64 build upstream: see the Dockerfile, which installs clangd from apt
-# and disables this tool instead.
-"github:clangd/clangd" = { version = "latest", strip_components = 1, bin_path = "bin" }
+# There is no linux-arm64 build upstream, so arm64 Linux takes clangd from apt instead (see
+# config.linux.toml).
+"github:clangd/clangd" = { version = "latest", strip_components = 1, bin_path = "bin", os = ["macos", "linux/x64"] }
 # Also a whole-archive install: a launcher script plus the jars it runs.
 "github:fwcd/kotlin-language-server" = { version = "latest", bin_path = "server/bin" }
 # eclipse.jdt.ls publishes no GitHub release assets. The real artifact is a timestamped

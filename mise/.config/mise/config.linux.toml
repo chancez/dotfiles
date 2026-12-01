@@ -1,14 +1,59 @@
-# Linux-only config. Loaded only on Linux (via auto_env; see .miserc.toml).
-#
-# Intentionally empty for now: this migration is a pure refactor (Stow/Brewfile -> mise) and
-# does not introduce Homebrew to Linux hosts, which stay apt-managed as before. When we're
-# ready to have mise manage Linux system packages, add them here, e.g.:
-#
-#   [bootstrap.packages]
-#   "apt:build-essential" = "latest"
-#   "apt:libssl-dev" = "latest"
-#
-# Consider `[settings] system_packages.managers = ["apt"]` on hosts that must never use brew.
+# Linux-only config, loaded alongside config.toml on Linux hosts. Packages come from apt, so
+# this targets Ubuntu/Debian; the Dockerfile, lima and EC2 all run Ubuntu 24.04.
+[bootstrap.packages]
+"apt:ca-certificates" = "latest"
+"apt:coreutils" = "latest"
+"apt:curl" = "latest"
+"apt:file" = "latest"
+"apt:git" = "latest"
+"apt:gpg" = "latest"
+"apt:locales" = "latest"
+"apt:net-tools" = "latest"
+"apt:openssh-client" = "latest"
+"apt:sudo" = "latest"
+"apt:tcpdump" = "latest"
+"apt:unzip" = "latest"
+"apt:wget" = "latest"
+"apt:zsh" = "latest"
+# terminfo for `kitten ssh` sessions into this host.
+"apt:kitty-terminfo" = "latest"
+# clangd publishes no linux-arm64 release, so arm64 hosts take it from apt. config.toml limits
+# the github:clangd/clangd tool to linux/x64, where its shim shadows this one.
+"apt:clangd" = "latest"
+
+# Build dependencies for python, which mise compiles from source.
+# https://github.com/pyenv/pyenv/wiki#suggested-build-environment
+"apt:build-essential" = "latest"
+"apt:libbz2-dev" = "latest"
+"apt:libffi-dev" = "latest"
+"apt:liblzma-dev" = "latest"
+"apt:libncurses-dev" = "latest"
+"apt:libreadline-dev" = "latest"
+"apt:libsqlite3-dev" = "latest"
+"apt:libssl-dev" = "latest"
+"apt:libxml2-dev" = "latest"
+"apt:libxmlsec1-dev" = "latest"
+"apt:make" = "latest"
+"apt:tk-dev" = "latest"
+"apt:xz-utils" = "latest"
+"apt:zlib1g-dev" = "latest"
+
+# Keep kitty's TERM and TERMINFO under sudo.
+[bootstrap.files."/etc/sudoers.d/preserve-terminfo"]
+content = "Defaults env_keep += \"TERM TERMINFO\"\n"
+mode = "0440"
+owner = "root"
+group = "root"
+
+# locale-gen is idempotent, so running it on every bootstrap is safe.
+[bootstrap.hooks.post-packages]
+run = "sudo locale-gen en_US.UTF-8"
+
+# chsh asks for the user's password, which accounts made for passwordless sudo (EC2, lima,
+# the devcontainer) do not have. Setting the shell here first leaves [bootstrap.user] nothing
+# to change.
+[bootstrap.hooks.pre-user]
+run = 'sudo usermod --shell "$(command -v zsh)" "$(id -un)"'
 
 [tools]
 "cargo:tree-sitter-cli" = "0.27.0"
