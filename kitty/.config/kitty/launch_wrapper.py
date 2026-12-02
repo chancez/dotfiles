@@ -1,5 +1,5 @@
 # Run every window kitty opens at the user's request in a cm session of its own, so it survives kitty
-# quitting. kitty calls prefix_for_launch() for each one (kitty 0.51, see "Wrapping the programs run in new
+# quitting. kitty calls prefix_for_launch() for each one (kitty 0.51.1, see "Wrapping the programs run in new
 # windows" in kitty's launch docs): new tabs, windows and OS windows by any action, mapping, menu or the tab
 # bar, `kitten @ launch`, kspaces, session files and the first window.
 #
@@ -16,6 +16,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from kitty.fast_data_types import add_timer, get_boss  # noqa: E402
+from kitty.launch_wrapper import LaunchPrefix  # noqa: E402
 
 from cm_common import (  # noqa: E402
     CM_ATTACH,
@@ -68,9 +69,9 @@ def prefix_for_launch(ctx):
     info = session_info(session_of(source))
     space = space_args(ctx, source, guess=not restored)
     if not restored and (on_copy := copy_prefix(ctx, space)):
-        return on_copy
+        return holding(on_copy)
     if not restored and (on_host := host_prefix(ctx, source, info, space)):
-        return on_host
+        return holding(on_host)
     if remote := remote_prefix(ctx, name, info, source, space):
         return remote
     # In the window's directory, so that the cm attach client starts there too: kitty takes the directory of
@@ -80,18 +81,26 @@ def prefix_for_launch(ctx):
         # Typed into the session's shell at its first prompt (cm attach --in-shell) rather than run in place
         # of it: run before any zsh existed, .zshrc never ran, so omp and claude had no AWS or Bedrock
         # environment, no preexec hook reported the command, and cm list showed nothing running. The
-        # session's shell also outlives the command, as kitty's --hold, which this cannot see, would keep
-        # it (kovidgoyal/kitty#10901).
+        # session's shell also outlives the command, which is what holding() relies on for --hold.
         prefix = [CM_ATTACH] + dir_prefix + ['--in-shell', name]
         _log('wrap %s window=%d cwd=%r argv=%r -> %r' % (ctx.launch_type, ctx.window_id, ctx.cwd, list(ctx.argv)[:3], prefix))
-        return prefix
+        return holding(prefix)
     # A shell: cm-attach --shell leaves out the command kitty puts after the prefix, on macOS its run-shell
     # kitten and the shell, and has cm start the shell itself in the window's directory. Run in the session,
     # that command would be its program rather than a shell, and cm would bring that command line back on a
     # restore instead of what was running in the shell.
     prefix = [CM_ATTACH] + dir_prefix + ['--shell', name]
     _log('wrap %s window=%d cwd=%r shell -> %r' % (ctx.launch_type, ctx.window_id, ctx.cwd, prefix))
-    return prefix
+    return holding(prefix)
+
+
+# holding tells kitty that prefix holds a window launched with --hold itself, so kitty adds no hold of its own
+# (kovidgoyal/kitty#10901). The window shows a cm session whose shell outlives its command, see --in-shell
+# above. kitty's hold ran the cm attach client under its run-shell kitten, so once the client exited, as when
+# the session ended, the window fell back to a zsh outside cm. Not for remote_prefix: its session runs the command
+# over ssh and ends with it, so kitty's hold still keeps the window.
+def holding(prefix):
+    return LaunchPrefix(argv=prefix, handles_hold=True)
 
 
 # window_dir is where the new window starts: the directory kitty chose, but for one opened with the
