@@ -98,8 +98,12 @@ def prefix_for_launch(ctx):
 # directory of a cm window that runs a program. kitty takes a window's directory from its shell's report
 # (OSC 7) while it is at a prompt, else from its foreground process, which in a cm window is the cm attach
 # client, still where it started, as for nvim run in a shell that has since changed directory. Then it is
-# the session's directory, which cm has from the same reports.
+# the session's directory, which cm has from the same reports. A window of another host's copy restored
+# from a session file starts in the copy's directory there, should its session on the host have ended:
+# kitty's is this machine's home, which the host does not have.
 def window_dir(ctx, source, info):
+    if ctx.user_vars.get(HOST_VAR) and ctx.user_vars.get(DIR_VAR):
+        return ctx.user_vars[DIR_VAR]
     cwd = info.get('cwd') if info and info.get('cwd_is_local') else ''
     if cwd and took_client_dir(ctx, source):
         return cwd
