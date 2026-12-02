@@ -31,6 +31,10 @@ from cm_common import (  # noqa: E402
 )
 
 # Not in cm: an overlay closes back to the window it covers, and docks are kspaces' sidebar and the like.
+# Floating windows (kitty 0.52, launch --type=float-window, float-tab, float-os-window) are: a scratch pad
+# or popup shell is worth keeping across a quit. kspaces' popups carry kspaces_* vars and kitty's own modal
+# confirmations are kittens, so neither reaches cm. The wrapper cannot see --float-spec modal=yes, so a
+# script's modal dialog needs --var no_cm=1.
 UNWRAPPED_TYPES = frozenset({'overlay', 'overlay-main', 'window-dock', 'tab-dock', 'os-window-dock', 'os-panel'})
 # A window launched with this user variable, as in `launch --var=no_cm=1`, is left out of cm.
 NO_CM_VAR = 'no_cm'
