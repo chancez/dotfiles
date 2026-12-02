@@ -61,6 +61,9 @@ $S rm mytest                  # tear down
 - `--conf FILE` — append extra kitty.conf lines (mappings, `shell_integration`, ...)
 - `--zmx` — give the sandbox its own zmx socket dir (see below)
 - `--cm` — give the sandbox its own cm runtime and state dirs (see below)
+- `--wrapper DIR` - load `DIR/launch_wrapper.py` (and its `cm_common.py`). The sandbox is kitty's config
+  directory (`KITTY_CONFIG_DIRECTORY`), so without this the user's wrapper does not run and windows are not put
+  in cm sessions. Pair it with `--cm`, or the sessions it creates land in the user's real cm.
 - `--visible` - start on screen with focus (rarely what you want, see below)
 
 ## Sandboxes start hidden

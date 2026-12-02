@@ -7,7 +7,7 @@
 # --instance-group argument at all.
 #
 # Usage:
-#   kitty-sandbox.sh new NAME [--cmd "COMMAND"] [--conf EXTRA_CONF_FILE] [--zmx] [--visible]
+#   kitty-sandbox.sh new NAME [--cmd "COMMAND"] [--conf EXTRA_CONF_FILE] [--zmx] [--cm] [--wrapper DIR] [--visible]
 #   kitty-sandbox.sh ls NAME
 #   kitty-sandbox.sh text NAME 'literal text to type'
 #   kitty-sandbox.sh run NAME 'shell line'      # escape-safe, see below
@@ -61,6 +61,7 @@ new)
   extra_conf=
   use_zmx=0
   use_cm=0
+  wrapper=
   visible=0
   while [ $# -gt 0 ]; do
     case "$1" in
@@ -68,12 +69,20 @@ new)
       --conf) extra_conf=$2; shift 2 ;;
       --zmx) use_zmx=1; shift ;;
       --cm) use_cm=1; shift ;;
+      --wrapper) wrapper=$2; shift 2 ;;
       --visible) visible=1; shift ;;
       *) echo "unknown flag: $1" >&2; exit 1 ;;
     esac
   done
 
   mkdir -p "$dir"
+  # The sandbox is kitty's config directory too, see KITTY_CONFIG_DIRECTORY below. A launch wrapper there
+  # runs on every window, so it is only linked in when asked for; it imports cm_common.py from beside it.
+  if [ -n "$wrapper" ]; then
+    for f in launch_wrapper.py cm_common.py; do
+      [ -f "$wrapper/$f" ] && ln -sf "$wrapper/$f" "$dir/$f"
+    done
+  fi
   {
     echo "allow_remote_control yes"
     # The sandbox must never inherit the real config: a stray `map` or startup
@@ -225,6 +234,10 @@ PY
   # one. ZMX_DIR is priority 1 in zmx's resolution, so set it explicitly to keep
   # sandbox sessions away from the user's live ones.
   set -- env -i "HOME=$HOME" "SHELL=${SHELL:-/bin/sh}" "TERM=xterm-kitty" "PATH=$sandbox_path"
+  # kitty loads launch_wrapper.py and the like from its config directory whatever --config says, and the
+  # user's wrapper puts every window in a cm session of its own, which outlives the sandbox. Use the
+  # sandbox's directory instead, which has none unless --wrapper links one in.
+  set -- "$@" "KITTY_CONFIG_DIRECTORY=$dir"
   if [ "$use_zmx" -eq 1 ]; then
     mkdir -p "$dir/zmx"
     set -- "$@" "ZMX_DIR=$dir/zmx"
