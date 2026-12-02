@@ -1,6 +1,6 @@
 # Provides an ssh-agent to every shell.
 #
-# In order: an agent forwarded into an ssh session, 1Password's, any other inherited agent that
+# In order: cm's per-session agent link, an agent forwarded into an ssh session, 1Password's, any other inherited agent that
 # answers, or one agent on a fixed socket shared by every shell. A forwarded agent stays tied to its
 # own connection, so two machines connected to the same host never fight over one. 1Password's beats
 # launchd's on macOS, which would otherwise always be inherited.
@@ -22,6 +22,12 @@ _ssh_agent_alive() {
 ssh_agent_select() {
   # On macOS this is a link to the socket in 1Password's group container, whose path has a space in it.
   local sock="$HOME/.1password/agent.sock"
+  # cm gives a session created from another host a link it repoints at the agent of whichever client is
+  # typing. Kept even when nothing answers: the next client to attach brings an agent, and a shell that
+  # switched away would never follow it.
+  if [[ -n $CM_SESSION && $SSH_AUTH_SOCK == */agent-*.sock ]]; then
+    return 0
+  fi
   # sshd puts a forwarded agent at ssh-XXXXXXXXXX/agent.<pid> in its temp dir. $SSH_CONNECTION cannot
   # tell: a shell started by anything reached over ssh inherits it along with whatever agent it had.
   if [[ $SSH_AUTH_SOCK == */ssh-*/agent.<-> ]] && _ssh_agent_alive "$SSH_AUTH_SOCK"; then
