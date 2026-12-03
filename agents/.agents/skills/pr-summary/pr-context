@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Print the context pr-summary needs. Reads the skill arguments on stdin and
+# uses the PR named by `--pr <number|url>` or a bare first argument, else the
+# current branch's PR.
+set -euo pipefail
+
+args=$(cat)
+ref=
+if [[ $args =~ (^|[[:space:]])--pr[=[:space:]]+([^[:space:]]+) ]]; then
+  ref=${BASH_REMATCH[2]}
+elif [[ $args =~ ^[[:space:]]*([^-[:space:]][^[:space:]]*) ]]; then
+  ref=${BASH_REMATCH[1]}
+fi
+
+if ! url=$(gh pr view ${ref:+"$ref"} --json url -q .url 2>&1); then
+  echo "No PR found${ref:+ for $ref}: $url"
+  exit 0
+fi
+[[ $url =~ ^https://([^/]+)/([^/]+/[^/]+)/pull/([0-9]+)$ ]]
+pr=(gh pr -R "${BASH_REMATCH[1]}/${BASH_REMATCH[2]}")
+num=${BASH_REMATCH[3]}
+
+echo "## PR metadata"
+"${pr[@]}" view "$num" --json number,url,title,body,author,headRefName,baseRefName,additions,deletions,changedFiles
+
+echo "## Changed files"
+"${pr[@]}" diff "$num" --name-only
+
+echo "## PR diff"
+"${pr[@]}" diff "$num"
+
+echo "## PR comments"
+"${pr[@]}" view "$num" --comments

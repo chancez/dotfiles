@@ -1,22 +1,23 @@
 ---
 name: pr-summary
 description: Summarize the changes in a pull request. Use when the user wants an overview of what a PR does, asks "what's in this PR", "summarize this PR", "what changed on this branch", or wants to understand a PR before reviewing or merging it. Works with a specific PR number or the PR for the current branch.
-argument-hint: "[pr-number]"
+argument-hint: "[--pr] [<number|url>]"
 context: fork
 agent: Explore
-allowed-tools: Bash(gh pr diff:*), Bash(gh pr view:*)
+allowed-tools: Bash(${CLAUDE_SKILL_DIR}/pr-context *), Bash(gh pr diff:*), Bash(gh pr view:*)
 ---
 
 ## Pull request context
 
-- PR metadata: !`gh pr view $ARGUMENTS --json number,title,body,author,headRefName,baseRefName,additions,deletions,changedFiles`
-- Changed files: !`gh pr diff --name-only $ARGUMENTS`
-- PR diff: !`gh pr diff $ARGUMENTS`
-- PR comments: !`gh pr view --comments $ARGUMENTS`
+```!
+"${CLAUDE_SKILL_DIR}/pr-context" <<'ARGS'
+$ARGUMENTS
+ARGS
+```
 
 ## Your task
 
-Summarize this pull request so a reader can understand what it does and why without reading the full diff. If a PR number was provided as input it is used above; otherwise the PR for the current branch is used.
+Summarize this pull request so a reader can understand what it does and why without reading the full diff. The PR is the one given as `--pr <number|url>` or a bare first argument, else the current branch's PR. If no PR was found, stop and report that, asking for a PR number or URL.
 
 The goal is a summary that's genuinely more useful than the raw diff: lead with intent and impact, group related changes so the reader sees the shape of the work, and surface anything a reviewer or merger would want to know before approving.
 
