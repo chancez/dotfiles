@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+#MISE description="Start the stopped EC2 dev host and wait until ssh works"
+source "$MISE_CONFIG_ROOT/infra/ec2/lib.sh"
+tf_init
+id="$(out instance_id)"
+ec2 start-instances --instance-ids "$id" >/dev/null
+ec2 wait instance-running --instance-ids "$id"
+# The SSM agent registers a little after the instance reports running.
+for _ in $(seq 60); do
+  ssh -o ConnectTimeout=10 "$(out name)" true 2>/dev/null && { echo "running: ssh $(out name)"; exit 0; }
+  sleep 5
+done
+echo "running, but ssh is not answering yet" >&2
+exit 1

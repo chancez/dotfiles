@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="ssh into the EC2 dev host with kitten ssh"
+#MISE raw=true
+source "$MISE_CONFIG_ROOT/infra/ec2/lib.sh"
+tf_init
+exec kitten ssh "$(out name)" "$@"

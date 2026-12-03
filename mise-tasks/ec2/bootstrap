@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+#MISE description="Push this checkout's branch to the EC2 dev host and run mise bootstrap from it"
+# Unpushed work is tested too: the branch goes to a bare repo on the host, which bootstrap
+# clones from, the same way the lima VM clones from the read-only host mount.
+source "$MISE_CONFIG_ROOT/infra/ec2/lib.sh"
+tf_init
+host="$(out name)"
+branch="$(git -C "$MISE_CONFIG_ROOT" branch --show-current)"
+ssh "$host" 'git init -q --bare ~/dotfiles.git'
+git -C "$MISE_CONFIG_ROOT" push -q --force "$host:dotfiles.git" "HEAD:refs/heads/$branch"
+# GIT_CONFIG_GLOBAL: the dotfiles' https->ssh rewrite would send every public clone through the
+# forwarded agent. --update fast-forwards ~/.dotfiles on later runs.
+ssh -t "$host" "GIT_CONFIG_GLOBAL=/dev/null ~/.local/bin/mise bootstrap --yes --update \
+  --from \"\$HOME/dotfiles.git?ref=$branch\" --from-dir ~/.dotfiles --config-dir mise/.config/mise \
+  && touch ~/.setup_done"

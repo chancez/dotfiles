@@ -1,0 +1,23 @@
+#!/bin/bash
+# Runs once, as root, on first boot. Output: /var/log/cloud-init-output.log.
+set -euxo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+install -d -m 0700 -o ubuntu -g ubuntu /home/ubuntu/.ssh
+echo '${ssh_public_key}' >> /home/ubuntu/.ssh/authorized_keys
+chown ubuntu:ubuntu /home/ubuntu/.ssh/authorized_keys
+chmod 0600 /home/ubuntu/.ssh/authorized_keys
+
+# Only what mise needs to start; config.linux.toml declares everything else.
+apt-get update
+apt-get install -y ca-certificates curl git
+
+sudo -iu ubuntu bash -c 'curl -fsSL https://mise.run | sh'
+
+%{ if dotfiles_from != "" ~}
+# git/.gitconfig rewrites github.com https URLs to ssh once it is linked, and first boot has no
+# ssh agent. Everything bootstrap fetches is public.
+sudo -iu ubuntu env GIT_CONFIG_GLOBAL=/dev/null ~ubuntu/.local/bin/mise bootstrap --yes \
+  --from '${dotfiles_from}' --from-dir ~ubuntu/.dotfiles --config-dir mise/.config/mise
+sudo -iu ubuntu touch ~ubuntu/.setup_done
+%{ endif ~}

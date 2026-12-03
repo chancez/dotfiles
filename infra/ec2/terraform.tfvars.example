@@ -1,0 +1,10 @@
+# Copy to ~/.local/state/dotfiles-ec2/terraform.tfvars (outside the repo; it names a work
+# account) and fill in. Every variable is described in variables.tf.
+aws_profile = "my-profile"
+region      = "us-west-2"
+owner       = "me@example.com"
+expiry      = "2027-12-01"
+
+# instance_type = "m8g.large"
+# dotfiles_from = "https://github.com/chancez/dotfiles.git"
+# idle_stop_minutes = 0

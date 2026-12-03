@@ -1,0 +1,59 @@
+# Shared by the ec2:* mise tasks. Sourced, not executed.
+#
+# Account-specific settings live in $EC2_STATE_DIR/terraform.tfvars, next to the state, because
+# this repo is public and worktrees come and go. See infra/ec2/terraform.tfvars.example.
+
+set -euo pipefail
+
+EC2_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+EC2_STATE_DIR="${EC2_STATE_DIR:-$HOME/.local/state/dotfiles-ec2}"
+EC2_TFVARS="$EC2_STATE_DIR/terraform.tfvars"
+export TF_DATA_DIR="$EC2_STATE_DIR/.terraform"
+
+tf() {
+  terraform -chdir="$EC2_MODULE_DIR" "$@"
+}
+
+tf_init() {
+  if [[ ! -f "$EC2_TFVARS" ]]; then
+    echo "missing $EC2_TFVARS; start from $EC2_MODULE_DIR/terraform.tfvars.example" >&2
+    exit 1
+  fi
+  tf init -input=false -upgrade=false -backend-config="path=$EC2_STATE_DIR/terraform.tfstate" >/dev/null
+}
+
+# Reads a terraform output; fails if nothing has been applied yet.
+out() {
+  tf output -raw "$1"
+}
+
+ec2() {
+  aws --profile "$(out aws_profile)" --region "$(out region)" ec2 "$@"
+}
+
+instance_state() {
+  ec2 describe-instances --instance-ids "$(out instance_id)" \
+    --query 'Reservations[0].Instances[0].State.Name' --output text
+}
+
+# ssh reaches the instance through SSM, so the host alias needs no address or open port, only
+# the instance id. Host keys go to their own file because a rebuilt instance gets new ones.
+write_ssh_config() {
+  local name profile region
+  name="$(out name)"
+  profile="$(out aws_profile)"
+  region="$(out region)"
+  mkdir -p "$HOME/.ssh/config.d"
+  cat >"$HOME/.ssh/config.d/$name" <<SSH
+# Written by mise run ec2:up; regenerated on every apply.
+Host $name
+    HostName $(out instance_id)
+    User ubuntu
+    ForwardAgent yes
+    IdentityFile ~/.ssh/personal.pub
+    IdentitiesOnly yes
+    UserKnownHostsFile $EC2_STATE_DIR/known_hosts
+    StrictHostKeyChecking accept-new
+    ProxyCommand aws --profile $profile --region $region ssm start-session --target %h --document-name AWS-StartSSHSession --parameters portNumber=%p
+SSH
+}
