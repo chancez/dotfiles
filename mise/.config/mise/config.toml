@@ -207,9 +207,14 @@ login_shell = "zsh"
 
 # On a fresh host mise is not on $PATH yet (the shell rc files that add it have not run), and
 # these install tasks call it by name.
+#
+# MISE_LOCKED installs exactly what each repo's mise.lock pins and leaves the file alone. Without
+# it, mise records details about the host it installed on (zig's provenance, only on Linux), which
+# leaves the checkouts dirty and stops `mise bootstrap --update` from pulling them.
 [tasks.bootstrap]
 run = """
 export PATH="$(dirname '{{mise_bin}}'):$PATH"
+export MISE_LOCKED=1
 for repo in cm agora gr kspaces; do
   (cd ~/projects/$repo && mise run install)
 done
