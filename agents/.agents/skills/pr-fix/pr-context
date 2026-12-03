@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Print the context pr-fix needs. Reads the skill arguments on stdin and
+# uses the PR named by `--pr <number|url>`, else the current branch's PR.
+set -euo pipefail
+
+args=$(cat)
+ref=
+if [[ $args =~ (^|[[:space:]])--pr[=[:space:]]+([^[:space:]]+) ]]; then
+  ref=${BASH_REMATCH[2]}
+fi
+
+if ! url=$(gh pr view ${ref:+"$ref"} --json url -q .url 2>&1); then
+  echo "No PR found${ref:+ for $ref}: $url"
+  exit 0
+fi
+[[ $url =~ ^https://([^/]+)/([^/]+/[^/]+)/pull/([0-9]+)$ ]]
+host=${BASH_REMATCH[1]}
+repo=${BASH_REMATCH[2]}
+num=${BASH_REMATCH[3]}
+owner=${repo%/*}
+name=${repo#*/}
+pr=(gh pr -R "$host/$repo")
+api=(gh api --hostname "$host")
+
+echo "## PR metadata"
+"${pr[@]}" view "$num" --json number,url,title,body,headRefName,baseRefName,isCrossRepository
+
+echo "## PR review comments"
+"${api[@]}" "repos/$repo/pulls/$num/comments" --paginate --template '{{range .}}---{{"\n"}}File: {{.path}}:{{if .line}}{{.line}}{{else}}{{.original_line}}{{end}}{{"\n"}}Author: {{.user.login}}{{"\n"}}Status: {{if .subject_type}}{{.subject_type}}{{else}}comment{{end}}{{"\n"}}Comment: {{.body}}{{"\n"}}{{end}}'
+
+echo "## Unresolved review threads"
+"${api[@]}" graphql -F owner="$owner" -F repo="$name" -F num="$num" -f query='query($owner:String!,$repo:String!,$num:Int!){ repository(owner:$owner,name:$repo){ pullRequest(number:$num){ reviewThreads(first:100){ nodes{ isResolved isOutdated path line comments(first:20){ nodes{ author{login} body createdAt } } } } } } }' --template '{{range .data.repository.pullRequest.reviewThreads.nodes}}{{if not .isResolved}}---{{"\n"}}File: {{.path}}:{{.line}}{{"\n"}}Outdated: {{.isOutdated}}{{"\n"}}Comments:{{"\n"}}{{range .comments.nodes}}  {{.author.login}}: {{.body}}{{"\n"}}{{end}}{{end}}{{end}}'
+
+echo "## PR issue comments"
+"${pr[@]}" view "$num" --json comments --template '{{range .comments}}---{{"\n"}}Author: {{.author.login}}{{"\n"}}Body: {{.body}}{{"\n"}}{{end}}'
+
+echo "## PR reviews"
+"${api[@]}" "repos/$repo/pulls/$num/reviews" --paginate --template '{{range .}}{{if .body}}---{{"\n"}}Author: {{.user.login}}{{"\n"}}State: {{.state}}{{"\n"}}Body: {{.body}}{{"\n"}}{{end}}{{end}}'
+
+echo "## Changed files"
+"${pr[@]}" diff "$num" --name-only
+
+echo "## Mergeability and checks"
+"${pr[@]}" view "$num" --json mergeable,mergeStateStatus,statusCheckRollup --template '{{"Mergeable: "}}{{.mergeable}} ({{.mergeStateStatus}}){{"\n"}}{{range .statusCheckRollup}}{{if eq .__typename "CheckRun"}}{{.name}}: {{.status}} {{.conclusion}} {{.detailsUrl}}{{else}}{{.context}}: {{.state}} {{.targetUrl}}{{end}}{{"\n"}}{{end}}'
