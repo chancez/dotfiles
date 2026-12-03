@@ -1,0 +1,49 @@
+#:schema https://developers.openai.com/codex/config-schema.json
+# The part of ~/.codex/config.toml these dotfiles own. mise merges these keys into the file and leaves
+# the rest to codex: hook trust hashes, project trust, TUI state. See the "~/.codex/config.toml/managed"
+# entry in mise's config.toml.
+
+# Keep the ChatGPT login in the OS keyring (the macOS Keychain) rather than ~/.codex/auth.json.
+# "auto" falls back to the file on a host without one.
+cli_auth_credentials_store = "auto"
+
+[features]
+hooks = true
+
+[sandbox_workspace_write]
+writable_roots = ["~/.local/share/agora"]
+
+[[hooks.SessionStart]]
+[[hooks.SessionStart.hooks]]
+type = "command"
+command = "AGORA_AGENT=codex agora inject"
+additionalContextLimit = 4000
+
+[[hooks.UserPromptSubmit]]
+[[hooks.UserPromptSubmit.hooks]]
+type = "command"
+command = "AGORA_AGENT=codex agora inject"
+additionalContextLimit = 4000
+
+[[hooks.PostToolUse]]
+[[hooks.PostToolUse.hooks]]
+type = "command"
+command = "AGORA_AGENT=codex agora inject --limit 3"
+
+[[hooks.PreToolUse]]
+matcher = "apply_patch|Edit|Write"
+[[hooks.PreToolUse.hooks]]
+type = "command"
+command = "AGORA_AGENT=codex agora guard"
+timeout = 5
+
+[[hooks.Stop]]
+[[hooks.Stop.hooks]]
+type = "command"
+command = "AGORA_AGENT=codex agora doorbell"
+
+[[hooks.SessionEnd]]
+[[hooks.SessionEnd.hooks]]
+type = "command"
+command = "AGORA_AGENT=codex agora leave --force"
+timeout = 3

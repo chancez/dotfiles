@@ -246,6 +246,8 @@ done
 "~/.agents"             = { source = "~/.dotfiles/agents/.agents",            mode = "symlink-each" }
 "~/.claude"             = { source = "~/.dotfiles/claude/.claude",            mode = "symlink-each" }
 "~/.codex"              = { source = "~/.dotfiles/codex/.codex",              mode = "symlink-each" }
+# Only the keys in config.managed.toml; codex writes the rest of the file.
+"~/.codex/config.toml/managed" = { source = "~/.dotfiles/codex/config.managed.toml", merge = true }
 "~/.pi"                 = { source = "~/.dotfiles/pi/.pi",                    mode = "symlink-each" }
 "~/.omp"                = { source = "~/.dotfiles/omp/.omp",                  mode = "symlink-each" }  # links extensions; leaves config.yml and sessions alone
 "~/.config/herdr-app"   = { source = "~/.dotfiles/herdr-app/.config/herdr-app", mode = "symlink-each" }
