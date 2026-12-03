@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#MISE description="Start the stopped EC2 dev host and wait until ssh works"
+source "$MISE_CONFIG_ROOT/infra/ec2/lib.sh"
+tf_init
+id="$(out instance_id)"
+ec2 start-instances --instance-ids "$id" >/dev/null
+ec2 wait instance-running --instance-ids "$id"
+wait_for_ssh "$(out name)"
+echo "running: ssh $(out name)"

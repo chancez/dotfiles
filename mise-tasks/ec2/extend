@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="Move the EC2 dev host's expiry tag 3 months out (or to DATE) and apply"
+#USAGE arg "[date]" help="New expiry, YYYY-MM-DD. Defaults to 3 months from today."
+source "$MISE_CONFIG_ROOT/infra/ec2/lib.sh"
+date="${usage_date:-$(date -v+3m +%F 2>/dev/null || date -d "+3 months" +%F)}"
+sed -i.bak -E "s/^expiry *=.*/expiry      = \"$date\"/" "$EC2_TFVARS" && rm -f "$EC2_TFVARS.bak"
+tf_init
+tf apply -var-file="$EC2_TFVARS"

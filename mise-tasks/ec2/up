@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="Create or update the EC2 dev host (terraform apply)"
+source "$MISE_CONFIG_ROOT/infra/ec2/lib.sh"
+tf_init
+tf apply -var-file="$EC2_TFVARS" "$@"
+write_ssh_config
+write_host_configs
+echo "ssh alias: $(out name)"

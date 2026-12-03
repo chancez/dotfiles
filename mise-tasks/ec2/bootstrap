@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+#MISE description="Push this checkout's branch to the EC2 dev host and run mise bootstrap from it"
+# Unpushed work is tested too: the branch goes to a bare repo on the host, which bootstrap
+# clones from, the same way the lima VM clones from the read-only host mount.
+source "$MISE_CONFIG_ROOT/infra/ec2/lib.sh"
+tf_init
+host="$(out name)"
+branch="$(git -C "$MISE_CONFIG_ROOT" branch --show-current)"
+wait_for_ssh "$host"
+install_packages "$host"
+ssh "$host" 'git init -q --bare ~/dotfiles.git'
+git -C "$MISE_CONFIG_ROOT" push -q --force "$host:dotfiles.git" "HEAD:refs/heads/$branch"
+# GIT_CONFIG_GLOBAL: the dotfiles' https->ssh rewrite would send every public clone through the
+# forwarded agent. The first run clones ~/.dotfiles with --from; later runs check the pushed
+# branch out there and bootstrap from the config it already links, because --config-dir refuses
+# a ~/.config/mise that bootstrap's own dotfiles step has since filled.
+ssh -t "$host" "set -e
+export GIT_CONFIG_GLOBAL=/dev/null
+if [ -d ~/.dotfiles/.git ]; then
+  git -C ~/.dotfiles fetch -q origin '+refs/heads/$branch:refs/remotes/origin/$branch'
+  git -C ~/.dotfiles checkout -q -B '$branch' 'origin/$branch'
+  ~/.local/bin/mise bootstrap --yes
+else
+  ~/.local/bin/mise bootstrap --yes --from \"\$HOME/dotfiles.git?ref=$branch\" \\
+    --from-dir ~/.dotfiles --config-dir mise/.config/mise
+fi
+touch ~/.setup_done"

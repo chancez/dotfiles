@@ -1,0 +1,39 @@
+#!/bin/bash
+# Runs once, as root, on first boot. Output: /var/log/cloud-init-output.log.
+set -euxo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+# The hostname is the ssh alias: kitty's launch wrapper reconnects a split from a remote window to
+# the host its shell reports over OSC 7, so the EC2 default (ip-...) would not resolve on the Mac.
+# preserve_hostname stops cloud-init resetting it on every boot.
+hostnamectl set-hostname '${hostname}'
+echo 'preserve_hostname: true' >/etc/cloud/cloud.cfg.d/99-preserve-hostname.cfg
+grep -q ' ${hostname}$' /etc/hosts || echo '127.0.1.1 ${hostname}' >>/etc/hosts
+
+user='${user}'
+if ! id "$user" >/dev/null 2>&1; then
+  # bash for now; mise bootstrap's [bootstrap.user] switches it to zsh.
+  useradd --create-home --shell /bin/bash --groups sudo "$user"
+  echo "$user ALL=(ALL) NOPASSWD:ALL" >"/etc/sudoers.d/90-$user"
+  chmod 0440 "/etc/sudoers.d/90-$user"
+fi
+home="$(getent passwd "$user" | cut -d: -f6)"
+
+install -d -m 0700 -o "$user" -g "$user" "$home/.ssh"
+echo '${ssh_public_key}' >>"$home/.ssh/authorized_keys"
+chown "$user:$user" "$home/.ssh/authorized_keys"
+chmod 0600 "$home/.ssh/authorized_keys"
+
+# Only what mise needs to start; config.linux.toml declares everything else.
+apt-get update
+apt-get install -y ca-certificates curl git
+
+sudo -iu "$user" bash -c 'curl -fsSL https://mise.run | sh'
+
+%{ if dotfiles_from != "" ~}
+# git/.gitconfig rewrites github.com https URLs to ssh once it is linked, and first boot has no
+# ssh agent. Everything bootstrap fetches is public.
+sudo -iu "$user" env GIT_CONFIG_GLOBAL=/dev/null "$home/.local/bin/mise" bootstrap --yes \
+  --from '${dotfiles_from}' --from-dir "$home/.dotfiles" --config-dir mise/.config/mise
+sudo -iu "$user" touch "$home/.setup_done"
+%{ endif ~}

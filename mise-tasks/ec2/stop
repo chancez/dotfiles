@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Stop the EC2 dev host; the disk is kept and billed, compute is not"
+source "$MISE_CONFIG_ROOT/infra/ec2/lib.sh"
+tf_init
+ec2 stop-instances --instance-ids "$(out instance_id)" >/dev/null
+echo "stopping $(out name)"

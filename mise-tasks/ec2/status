@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Show the EC2 dev host's state, type and expiry"
+source "$MISE_CONFIG_ROOT/infra/ec2/lib.sh"
+tf_init
+ec2 describe-instances --instance-ids "$(out instance_id)" --output table \
+  --query 'Reservations[0].Instances[0].{Name:Tags[?Key==`Name`]|[0].Value,State:State.Name,Type:InstanceType,Expiry:Tags[?Key==`expiry`]|[0].Value,Id:InstanceId}'
