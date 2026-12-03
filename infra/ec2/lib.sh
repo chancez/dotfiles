@@ -89,3 +89,14 @@ install_packages() {
   scp -q "${debs[@]}" "$host:packages/"
   ssh "$host" 'sudo DEBIAN_FRONTEND=noninteractive apt-get install -y ~/packages/*.deb'
 }
+
+# Waits until ssh answers, then until first-boot provisioning has finished. The instance reports
+# running well before either.
+wait_for_ssh() {
+  local host="$1"
+  for _ in $(seq 60); do
+    ssh -o ConnectTimeout=10 -o BatchMode=yes "$host" true 2>/dev/null && break
+    sleep 5
+  done
+  ssh -o BatchMode=yes "$host" 'cloud-init status --wait >/dev/null'
+}
