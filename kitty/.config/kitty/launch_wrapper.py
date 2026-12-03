@@ -81,6 +81,11 @@ def prefix_for_launch(ctx):
     # In the window's directory, so that the cm attach client starts there too: kitty takes the directory of
     # a cm window from that client while a program runs in it, see window_dir.
     dir_prefix = space + ['--dir', window_dir(ctx, source, info)]
+    # A session on another host restored as HOST:NAME, as kspaces reopens one, without kspaces' host
+    # directory: the window's directory is this machine's and cm-attach would pass it to the host, where it
+    # does not exist and the session never starts. Left out, cm starts it in the host user's home.
+    if ':' in name and not (ctx.user_vars.get(HOST_VAR) and ctx.user_vars.get(DIR_VAR)):
+        dir_prefix = space
     if not ctx.is_default_shell:
         # Typed into the session's shell at its first prompt (cm attach --in-shell) rather than run in place
         # of it: run before any zsh existed, .zshrc never ran, so omp and claude had no AWS or Bedrock
