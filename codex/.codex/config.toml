@@ -1,4 +1,8 @@
 #:schema https://developers.openai.com/codex/config-schema.json
+# Keep the ChatGPT login in the OS keyring (the macOS Keychain) rather than ~/.codex/auth.json.
+# "auto" falls back to the file on a host without one.
+cli_auth_credentials_store = "auto"
+
 [[hooks.SessionStart]]
 [[hooks.SessionStart.hooks]]
 type = "command"
