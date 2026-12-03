@@ -9,10 +9,16 @@ if (( ! $+commands[ssh-agent] )); then
   return 1
 fi
 
-# Probe rather than stat: a socket file outlives the agent that bound it. `ssh-add -l` exits 2 only
-# when it cannot reach an agent.
+# Probe rather than stat: a socket file outlives the agent that bound it. Connecting is the probe:
+# `ssh-add -l` exits 2 only when it cannot connect, and it took 47ms against 1Password's agent where
+# zsocket takes 0.3ms, with the same answer for a live, a dead and a missing socket.
 _ssh_agent_alive() {
   [[ -S "$1" ]] || return 1
+  if zmodload zsh/net/socket 2> /dev/null; then
+    zsocket "$1" 2> /dev/null || return 1
+    exec {REPLY}>&-
+    return 0
+  fi
   SSH_AUTH_SOCK="$1" ssh-add -l > /dev/null 2>&1
   (( $? != 2 ))
 }
