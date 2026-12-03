@@ -15,3 +15,12 @@ vault = "Personal"
 enabled = true
 cache_ttl = "8h"
 max_cache_ttl = "12h"
+
+# Container registry logins, read by docker-credential-fnox.
+[secrets]
+REGISTRY_GHCR_IO_USERNAME = { provider = "op_personal", value = "GitHub Container Registry/username", env = false }
+REGISTRY_GHCR_IO_PASSWORD = { provider = "op_personal", value = "GitHub Container Registry/password", env = false }
+REGISTRY_QUAY_IO_USERNAME = { provider = "op_personal", value = "Quay/username", env = false }
+REGISTRY_QUAY_IO_PASSWORD = { provider = "op_personal", value = "Quay/password", env = false }
+REGISTRY_REGISTRY_REDHAT_IO_USERNAME = { provider = "op_personal", value = "Red Hat/username", env = false }
+REGISTRY_REGISTRY_REDHAT_IO_PASSWORD = { provider = "op_personal", value = "Red Hat/password", env = false }
