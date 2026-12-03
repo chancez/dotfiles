@@ -18,9 +18,9 @@ provider "aws" {
   region  = var.region
 
   default_tags {
-    tags = {
+    tags = merge(var.extra_tags, {
       owner  = var.owner
       expiry = var.expiry
-    }
+    })
   }
 }

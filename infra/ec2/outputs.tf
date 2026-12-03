@@ -13,3 +13,7 @@ output "aws_profile" {
 output "region" {
   value = var.region
 }
+
+output "access" {
+  value = var.access
+}

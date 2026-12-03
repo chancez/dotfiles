@@ -36,13 +36,18 @@ instance_state() {
     --query 'Reservations[0].Instances[0].State.Name' --output text
 }
 
-# ssh reaches the instance through SSM, so the host alias needs no address or open port, only
-# the instance id. Host keys go to their own file because a rebuilt instance gets new ones.
+# ssh reaches the instance through an AWS tunnel (SSM or an Instance Connect Endpoint), so the
+# host alias needs no address or open port, only the instance id. Host keys go to their own file
+# because a rebuilt instance gets new ones.
 write_ssh_config() {
-  local name profile region
+  local name profile region proxy
   name="$(out name)"
   profile="$(out aws_profile)"
   region="$(out region)"
+  case "$(out access)" in
+    ssm) proxy="ssm start-session --target %h --document-name AWS-StartSSHSession --parameters portNumber=%p" ;;
+    eice) proxy="ec2-instance-connect open-tunnel --instance-id %h --remote-port %p" ;;
+  esac
   mkdir -p "$HOME/.ssh/config.d"
   cat >"$HOME/.ssh/config.d/$name" <<SSH
 # Written by mise run ec2:up; regenerated on every apply.
@@ -54,6 +59,6 @@ Host $name
     IdentitiesOnly yes
     UserKnownHostsFile $EC2_STATE_DIR/known_hosts
     StrictHostKeyChecking accept-new
-    ProxyCommand aws --profile $profile --region $region ssm start-session --target %h --document-name AWS-StartSSHSession --parameters portNumber=%p
+    ProxyCommand aws --profile $profile --region $region $proxy
 SSH
 }

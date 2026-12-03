@@ -23,6 +23,39 @@ variable "expiry" {
   }
 }
 
+variable "extra_tags" {
+  description = "Tags added to every resource, e.g. ones an organization policy requires at launch."
+  type        = map(string)
+  default     = {}
+}
+
+variable "access" {
+  description = <<-EOT
+    How ssh reaches the instance, with no port open to the internet either way:
+    "ssm" tunnels through Session Manager and needs an instance profile (create_instance_role or
+    instance_profile); "eice" tunnels through an EC2 Instance Connect Endpoint and needs none.
+  EOT
+  type        = string
+  default     = "ssm"
+
+  validation {
+    condition     = contains(["ssm", "eice"], var.access)
+    error_message = "access must be ssm or eice."
+  }
+}
+
+variable "create_instance_role" {
+  description = "Create an IAM role and instance profile with AmazonSSMManagedInstanceCore. Needs iam:CreateRole; otherwise set instance_profile."
+  type        = bool
+  default     = false
+}
+
+variable "instance_profile" {
+  description = "Existing instance profile to attach, used when create_instance_role is false."
+  type        = string
+  default     = null
+}
+
 variable "name" {
   description = "Name of the instance, its IAM role, and its ssh host alias."
   type        = string
