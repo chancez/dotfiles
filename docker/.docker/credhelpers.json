@@ -1,0 +1,7 @@
+{
+  "credHelpers": {
+    "ghcr.io": "fnox",
+    "quay.io": "fnox",
+    "registry.redhat.io": "fnox"
+  }
+}
