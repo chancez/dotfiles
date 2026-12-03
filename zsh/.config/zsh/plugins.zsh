@@ -69,7 +69,11 @@ if ! zgenom saved; then
   zgenom eval-tool cm cm shell-init zsh --no-completions
   # Sourced rather than generated as a completion because its output registers itself for kitten and
   # clone-in-kitty as well as kitty, which only happens if it runs. It is 15 lines.
-  zgenom eval-tool kitty kitty + complete setup zsh
+  #
+  # Not under kitten ssh, whose kitty on $PATH is a launcher that downloads kitty when run: its
+  # download messages would be kept as the snapshot and break every later startup. kitten ssh's
+  # shell integration sets up the completion there itself.
+  [[ ${commands[kitty]} == */kitty-ssh-kitten/* ]] || zgenom eval-tool kitty kitty + complete setup zsh
 
   # NOTE: This must be done after bindkey -v in options.zsh to ensure fzf completion works
   zgenom eval-tool fzf 'fzf --zsh; echo compdef _gnu_generic fzf'
