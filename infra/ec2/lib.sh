@@ -62,3 +62,17 @@ Host $name
     ProxyCommand aws --profile $profile --region $region $proxy
 SSH
 }
+
+# Installs every .deb in $EC2_STATE_DIR/packages on the host, for packages an account requires
+# that cannot live in this public repo (e.g. a security agent and its configuration). One
+# apt-get call installs them all, so dependencies between them resolve in either order.
+install_packages() {
+  local host="$1" debs=()
+  shopt -s nullglob
+  debs=("$EC2_STATE_DIR"/packages/*.deb)
+  shopt -u nullglob
+  ((${#debs[@]})) || return 0
+  ssh "$host" 'rm -rf ~/packages && mkdir -p ~/packages'
+  scp -q "${debs[@]}" "$host:packages/"
+  ssh "$host" 'sudo DEBIAN_FRONTEND=noninteractive apt-get install -y ~/packages/*.deb'
+}

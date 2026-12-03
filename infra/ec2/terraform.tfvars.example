@@ -5,6 +5,9 @@ region      = "us-west-2"
 owner       = "me@example.com"
 expiry      = "2027-03-01"
 
+# Packages an account requires (e.g. a security agent) go in
+# ~/.local/state/dotfiles-ec2/packages/*.deb; `mise run ec2:bootstrap` installs them first.
+
 # instance_type = "m8g.large"
 # dotfiles_from = "https://github.com/chancez/dotfiles.git"
 # idle_stop_minutes = 0
