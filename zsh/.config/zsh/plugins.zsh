@@ -57,7 +57,8 @@ if ! zgenom saved; then
   zgenom load so-fancy/diff-so-fancy
   zgenom load junegunn/fzf-git.sh
   zgenom ohmyzsh plugins/timer
-  zgenom load atuinsh/atuin
+  # A snapshot rather than atuinsh/atuin, whose plugin runs `atuin init zsh` in every shell: 17ms.
+  zgenom eval-tool atuin atuin init zsh
 
   # custom extensions
   #
