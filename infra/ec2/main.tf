@@ -139,6 +139,7 @@ resource "aws_instance" "this" {
   user_data = templatefile("${path.module}/user-data.sh.tftpl", {
     ssh_public_key = local.ssh_public_key
     dotfiles_from  = var.dotfiles_from
+    user           = var.user
   })
 
   metadata_options {

@@ -17,3 +17,7 @@ output "region" {
 output "access" {
   value = var.access
 }
+
+output "user" {
+  value = var.user
+}

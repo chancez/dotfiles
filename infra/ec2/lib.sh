@@ -56,7 +56,7 @@ write_ssh_config() {
 # Written by mise run ec2:up; regenerated on every apply.
 Host $name
     HostName $(out instance_id)
-    User ubuntu
+    User $(out user)
     ForwardAgent yes
     IdentityFile ~/.ssh/personal.pub
     IdentitiesOnly yes

@@ -62,6 +62,12 @@ variable "name" {
   default     = "dotfiles-dev"
 }
 
+variable "user" {
+  description = "Login user, created on first boot with passwordless sudo unless it is the AMI's ubuntu."
+  type        = string
+  default     = "ubuntu"
+}
+
 variable "instance_type" {
   description = "EC2 instance type. Must match architecture."
   type        = string
@@ -81,7 +87,7 @@ variable "root_volume_size" {
 }
 
 variable "ssh_public_key_path" {
-  description = "Public key installed for the ubuntu user."
+  description = "Public key installed for the login user."
   type        = string
   default     = null
 }
