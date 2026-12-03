@@ -3,4 +3,4 @@
 #MISE raw=true
 source "$MISE_CONFIG_ROOT/infra/ec2/lib.sh"
 tf_init
-exec kitten ssh "$(out name)" "$@"
+exec kitten ssh -F "$EC2_SSH_CONFIG" "$(out name)" "$@"

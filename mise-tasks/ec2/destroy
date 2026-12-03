@@ -4,4 +4,4 @@ source "$MISE_CONFIG_ROOT/infra/ec2/lib.sh"
 tf_init
 name="$(out name 2>/dev/null || true)"
 tf destroy -var-file="$EC2_TFVARS" "$@"
-[[ -n "$name" ]] && rm -f "$HOME/.ssh/config.d/$name" "$EC2_STATE_DIR/known_hosts"
+[[ -n "$name" ]] && rm -f "$HOME/.ssh/config.d/$name" "$EC2_STATE_DIR/known_hosts" "$EC2_SSH_CONFIG"

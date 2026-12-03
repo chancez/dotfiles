@@ -8,7 +8,10 @@ set -euo pipefail
 EC2_MODULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 EC2_STATE_DIR="${EC2_STATE_DIR:-$HOME/.local/state/dotfiles-ec2}"
 EC2_TFVARS="$EC2_STATE_DIR/terraform.tfvars"
+EC2_SSH_CONFIG="$EC2_STATE_DIR/ssh_config"
 export TF_DATA_DIR="$EC2_STATE_DIR/.terraform"
+# git push in ec2:bootstrap goes through the same config.
+export GIT_SSH_COMMAND="ssh -F $EC2_SSH_CONFIG"
 
 tf() {
   terraform -chdir="$EC2_MODULE_DIR" "$@"
@@ -61,6 +64,16 @@ Host $name
     StrictHostKeyChecking accept-new
     ProxyCommand aws --profile $profile --region $region $proxy
 SSH
+  # The tasks use this, so they work before ~/.ssh/config gains its Include of config.d.
+  printf 'Include %s\nInclude %s\n' "$HOME/.ssh/config.d/$name" "$HOME/.ssh/config" >"$EC2_SSH_CONFIG"
+}
+
+ssh() {
+  command ssh -F "$EC2_SSH_CONFIG" "$@"
+}
+
+scp() {
+  command scp -F "$EC2_SSH_CONFIG" "$@"
 }
 
 # Installs every .deb in $EC2_STATE_DIR/packages on the host, for packages an account requires
