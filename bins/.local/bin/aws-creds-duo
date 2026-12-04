@@ -31,10 +31,18 @@ if command -v flock > /dev/null; then
 else
   set -- lockf -k -t 300 "$dir/lock" "$@"
 fi
+# duo-sso asks before logging in again ("Proceed anyway? [y/N]"), reading the answer from stdin, and
+# stdin is not ours: under an ssh ProxyCommand it is the ssh stream, whose first bytes it took as the
+# answer, breaking the connection. Answer from the terminal when there is one, else from nothing.
+if (exec < /dev/tty) 2> /dev/null; then
+  answers=/dev/tty
+else
+  answers=/dev/null
+fi
 # stdout carries the credentials, so duo-sso's messages go to stderr. duo-sso exits 1 when it skips
 # the login because the session outlasts the threshold, so a failure counts only if the cached
 # session does not.
-if ! "$@" >&2; then
+if ! "$@" < "$answers" >&2; then
   expires=$(awk -v want="[$profile]" '
     /^\[/ { in_section = ($0 == want); next }
     in_section && /^x_security_token_expires[ \t]*=/ { sub(/^[^=]*=[ \t]*/, ""); print }
