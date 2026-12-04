@@ -12,3 +12,5 @@ expiry      = "2027-03-01"
 # instance_type = "m8g.large"
 # dotfiles_from = "https://github.com/chancez/dotfiles.git"
 # idle_stop_minutes = 0
+# root_volume_iops       = 6000
+# root_volume_throughput = 500

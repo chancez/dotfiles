@@ -86,6 +86,18 @@ variable "root_volume_size" {
   default     = 100
 }
 
+variable "root_volume_iops" {
+  description = "Root volume IOPS, 3000 to 16000. Above gp3's baseline of 3000 costs extra."
+  type        = number
+  default     = 3000
+}
+
+variable "root_volume_throughput" {
+  description = "Root volume throughput in MiB/s, 125 to 1000, at most a quarter of root_volume_iops. Above gp3's baseline of 125 costs extra."
+  type        = number
+  default     = 125
+}
+
 variable "ssh_public_key_path" {
   description = "Public key installed for the login user."
   type        = string
