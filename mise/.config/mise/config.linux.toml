@@ -20,6 +20,12 @@
 # clangd publishes no linux-arm64 release, so arm64 hosts take it from apt. config.toml limits
 # the github:clangd/clangd tool to linux/x64, where its shim shadows this one.
 "apt:clangd" = "latest"
+# Docker Engine from Docker's repository, below: Ubuntu's docker.io trails upstream.
+"apt:docker-ce" = "latest"
+"apt:docker-ce-cli" = "latest"
+"apt:containerd.io" = "latest"
+"apt:docker-buildx-plugin" = "latest"
+"apt:docker-compose-plugin" = "latest"
 
 # Build dependencies for python, which mise compiles from source.
 # https://github.com/pyenv/pyenv/wiki#suggested-build-environment
@@ -37,6 +43,13 @@
 "apt:tk-dev" = "latest"
 "apt:xz-utils" = "latest"
 "apt:zlib1g-dev" = "latest"
+
+# https://docs.docker.com/engine/install/ubuntu/
+[bootstrap.apt.sources.docker]
+uris = "https://download.docker.com/linux/ubuntu"
+components = "stable"
+key = "https://download.docker.com/linux/ubuntu/gpg"
+fingerprint = "9DC8 5822 9FC7 DD38 854A E2D8 8D81 803C 0EBF CD88"
 
 # Keep kitty's TERM and TERMINFO under sudo.
 [bootstrap.files."/etc/sudoers.d/preserve-terminfo"]
@@ -58,9 +71,10 @@ mode = "0644"
 owner = "root"
 group = "root"
 
-# locale-gen is idempotent, so running it on every bootstrap is safe.
+# Both are idempotent, so running them on every bootstrap is safe. The docker group lets the
+# user run docker without sudo, from the next login.
 [bootstrap.hooks.post-packages]
-run = "sudo locale-gen en_US.UTF-8"
+run = ["sudo locale-gen en_US.UTF-8", 'sudo usermod -aG docker "$(id -un)"']
 
 # chsh asks for the user's password, which accounts made for passwordless sudo (EC2, lima,
 # the devcontainer) do not have. Setting the shell here first leaves [bootstrap.user] nothing
