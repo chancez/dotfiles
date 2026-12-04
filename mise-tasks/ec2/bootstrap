@@ -10,18 +10,33 @@ wait_for_ssh "$host"
 install_packages "$host"
 ssh "$host" 'git init -q --bare ~/dotfiles.git'
 git -C "$MISE_CONFIG_ROOT" push -q --force "$host:dotfiles.git" "HEAD:refs/heads/$branch"
+github="$(git -C "$MISE_CONFIG_ROOT" remote get-url origin)"
 # GIT_CONFIG_GLOBAL: the dotfiles' https->ssh rewrite would send every public clone through the
-# forwarded agent. The first run clones ~/.dotfiles with --from; later runs check the pushed
-# branch out there and bootstrap from the config it already links, because --config-dir refuses
-# a ~/.config/mise that bootstrap's own dotfiles step has since filled.
+# forwarded agent. The first run clones ~/.dotfiles with --from, which leaves the bare repo as its
+# origin. Every run then makes origin GitHub, as on any other machine, and keeps the bare repo, on
+# the host, as `incoming`: the Mac pushes there and the host fetches it as a local path. Later runs
+# check the pushed branch out and bootstrap from the config it already links, because --config-dir
+# refuses a ~/.config/mise that bootstrap's own dotfiles step has since filled.
 ssh -t "$host" "set -e
 export GIT_CONFIG_GLOBAL=/dev/null
-if [ -d ~/.dotfiles/.git ]; then
-  git -C ~/.dotfiles fetch -q origin '+refs/heads/$branch:refs/remotes/origin/$branch'
-  git -C ~/.dotfiles checkout -q -B '$branch' 'origin/$branch'
-  ~/.local/bin/mise bootstrap --yes
-else
+first=
+if [ ! -d ~/.dotfiles/.git ]; then
+  first=1
   ~/.local/bin/mise bootstrap --yes --from \"\$HOME/dotfiles.git?ref=$branch\" \\
     --from-dir ~/.dotfiles --config-dir mise/.config/mise
 fi
+cd ~/.dotfiles
+if [ \"\$(git remote get-url origin 2>/dev/null)\" = \"\$HOME/dotfiles.git\" ]; then
+  git remote rename origin incoming
+fi
+git remote get-url incoming >/dev/null 2>&1 || git remote add incoming \"\$HOME/dotfiles.git\"
+git remote get-url origin >/dev/null 2>&1 || git remote add origin '$github'
+if [ -z \"\$first\" ]; then
+  git fetch -q incoming '+refs/heads/$branch:refs/remotes/incoming/$branch'
+  git checkout -q --no-track -B '$branch' 'incoming/$branch'
+fi
+# No upstream: the remote rename above carries one over to incoming, where a push would land on the
+# host's own bare repo. Push to origin, GitHub, explicitly.
+git branch --unset-upstream 2>/dev/null || true
+[ -n \"\$first\" ] || ~/.local/bin/mise bootstrap --yes
 touch ~/.setup_done"
