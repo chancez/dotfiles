@@ -13,7 +13,7 @@ $character"""
 right_format = """
 $status\
 $git_branch\
-$git_status"""
+${custom.git_ahead_behind}"""
 
 # lprompt
 [kubernetes]
@@ -59,18 +59,18 @@ disabled = false
 format = "[($branch)]($style)"
 style = "green"
 
-[git_status]
-# gitoxide's status takes ~500ms in a 30k-file repo; git takes ~100ms.
-use_git_executable = true
-format = '( $conflicted$untracked$modified$staged$renamed$deleted)( $ahead_behind)'
-conflicted = '[=](13) '
-ahead = '[⬆ ${count}](13)'
-behind = '[⬇ ${count}](13)'
-diverged = '[⬆ ${ahead_count} ⬇ ${behind_count}](13)'
-up_to_date = ''
-untracked = "[◼](7)"
-stashed = ''
-modified = '[✱](4)'
-staged = '[✚](2)'
-renamed = '[➜](5)'
-deleted = '[✘](1)'
+# git_status checks the whole worktree, ~120ms in a 30k-file repo. This
+# only counts commits against the upstream.
+[custom.git_ahead_behind]
+command = """
+set -- $(git rev-list --count --left-right '@{upstream}...HEAD' 2>/dev/null)
+s=
+[ "${2:-0}" != 0 ] && s="⬆ $2"
+[ "${1:-0}" != 0 ] && s="${s:+$s }⬇ $1"
+printf %s "$s"
+"""
+when = true
+require_repo = true
+shell = ["sh"]
+style = "13"
+format = "( [$output]($style))"
