@@ -46,7 +46,16 @@ WORKTREE_VARS = ('kspaces_worktree', 'cm_worktree')
 # A window of another host's copy of a space also says the host, as cm names its remote, and its directory
 # there (see "Other hosts" in kspaces' docs/kitty.md).
 HOST_VAR, DIR_VAR = 'kspaces_host', 'kspaces_dir'
-PLACE_VARS = frozenset(SPACE_VARS[:1] + WORKTREE_VARS[:1] + (HOST_VAR, DIR_VAR))
+# kspaces_space_id names the space by an ID that survives a rename. kspaces keeps the same list in
+# internal/spaces/launchvars.go.
+SPACE_ID_VAR = 'kspaces_space_id'
+# The user variables kspaces puts on its own windows: forms, the picker, popup panels and menus (its sidebar
+# is a dock window, already left out by type). kspaces keeps them in internal/kitty/kitty.go. Named here
+# rather than inferred from a kspaces_ prefix, which treated every new kspaces variable as one of these and
+# ran the user's programs outside cm until the list above caught up; a new marker missing from this list
+# only puts a kspaces panel in a cm session, which is visible.
+KSPACES_UI_VARS = frozenset({'kspaces_form', 'kspaces_picker', 'kspaces_popup', 'kspaces_menu'})
+PLACE_VARS = frozenset(SPACE_VARS[:1] + WORKTREE_VARS[:1] + (HOST_VAR, DIR_VAR, SPACE_ID_VAR))
 # What cm accepts as a space name and as a tag value. A name it refused would end the window: cm attach
 # exits on a bad --space before attaching to anything.
 # A space may start with '.', as kspaces' .dotfiles does, but is not '.' or '..'.
@@ -58,9 +67,8 @@ def prefix_for_launch(ctx):
     if (
         ctx.launch_type in UNWRAPPED_TYPES
         or NO_CM_VAR in ctx.user_vars
-        # kspaces' own windows: its forms, panels and picker. Every kspaces variable but the two that say
-        # where a window of the user's programs belongs marks one.
-        or any(k.startswith('kspaces') and k not in PLACE_VARS for k in ctx.user_vars)
+        # kspaces' own windows: its forms, panels, menus and picker.
+        or not KSPACES_UI_VARS.isdisjoint(ctx.user_vars)
         # Already attaching, as windows restored from session files saved before this wrapper, or saved
         # with their foreground process, `cm attach NAME`.
         or session_in_argv(list(ctx.argv))
