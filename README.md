@@ -97,3 +97,22 @@ mise run vm:ssh          # kitten ssh into it; vm:shell, vm:stop and vm:delete a
 ```
 
 The VM clones the branch through lima's read-only home mount, so commit before `vm:create`.
+
+## EC2 dev host
+
+`infra/ec2` is a Terraform module for a dev host on EC2, driven by the `ec2:*` tasks in
+`mise-tasks/ec2`. Settings go in `~/.local/state/dotfiles-ec2/terraform.tfvars`, outside the repo,
+next to the Terraform state; `infra/ec2/terraform.tfvars.example` lists them.
+
+```sh
+mise run ec2:up          # create or update the host, with its ssh, cm and kspaces config
+mise run ec2:bootstrap   # push the current branch to it and run mise bootstrap from it
+mise run ec2:ssh         # kitten ssh into it
+mise run ec2:status      # state, instance type and expiry
+mise run ec2:stop        # stop it: the disk is kept and billed, compute is not
+mise run ec2:start       # start it and wait for ssh
+mise run ec2:extend      # move its expiry tag 3 months out, or to a date
+mise run ec2:destroy     # delete it and the config ec2:up wrote
+```
+
+Like `vm:create`, `ec2:bootstrap` takes the branch as committed, not the working tree.
