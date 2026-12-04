@@ -23,27 +23,10 @@ dir="${XDG_CACHE_HOME:-$HOME/.cache}/duo-sso"
 creds="$dir/credentials"
 mkdir -p -m 700 "$dir"
 
-# Several kubectl calls at once would each start a browser login. The lock makes them wait for one.
-set -- duo-sso -profile "$profile" -valid-session-threshold 300 \
-  -aws-credentials-file "$creds" -aws-config-file "$dir/config"
-if command -v flock > /dev/null; then
-  set -- flock -w 300 "$dir/lock" "$@"
-else
-  set -- lockf -k -t 300 "$dir/lock" "$@"
-fi
-# duo-sso asks before logging in again ("Proceed anyway? [y/N]"). Neither stdin nor stderr is ours:
-# under an ssh ProxyCommand stdin is the ssh stream, whose first bytes it took as the answer, and
-# `mise run` holds a line of stderr until it ends, so the prompt never showed. With a terminal,
-# duo-sso talks to it directly; without one it reads nothing, which declines. stdout carries the
-# credentials, so none of duo-sso's output goes there.
-if (exec < /dev/tty) 2> /dev/null; then
-  set -- sh -c '"$@" < /dev/tty > /dev/tty 2>&1' sh "$@"
-else
-  set -- sh -c '"$@" < /dev/null >&2' sh "$@"
-fi
-# duo-sso exits 1 when it skips the login because the session outlasts the threshold, so a failure
-# counts only if the cached session does not.
-if ! "$@"; then
+# valid is whether the cached session outlasts duo-sso's threshold. Checked first, so a session still
+# good runs no duo-sso, which would say so on the terminal: that is whichever window started the ssh,
+# as kspaces' sidebar.
+valid() {
   expires=$(awk -v want="[$profile]" '
     /^\[/ { in_section = ($0 == want); next }
     in_section && /^x_security_token_expires[ \t]*=/ { sub(/^[^=]*=[ \t]*/, ""); print }
@@ -51,8 +34,31 @@ if ! "$@"; then
   # GNU date parses the RFC 3339 timestamp directly; BSD date needs the colon dropped from the offset.
   expires=$(date -d "$expires" +%s 2> /dev/null ||
     date -j -f '%Y-%m-%dT%H:%M:%S%z' "$(echo "$expires" | sed 's/:\([0-9][0-9]\)$/\1/')" +%s 2> /dev/null) ||
-    exit 1
-  [ "$expires" -gt $(($(date +%s) + 300)) ] || exit 1
+    return 1
+  [ "$expires" -gt $(($(date +%s) + 300)) ]
+}
+
+if ! valid; then
+  # Several kubectl calls at once would each start a browser login. The lock makes them wait for one.
+  set -- duo-sso -profile "$profile" -valid-session-threshold 300 \
+    -aws-credentials-file "$creds" -aws-config-file "$dir/config"
+  if command -v flock > /dev/null; then
+    set -- flock -w 300 "$dir/lock" "$@"
+  else
+    set -- lockf -k -t 300 "$dir/lock" "$@"
+  fi
+  # duo-sso asks before logging in again ("Proceed anyway? [y/N]"). Neither stdin nor stderr is ours:
+  # under an ssh ProxyCommand stdin is the ssh stream, whose first bytes it took as the answer, and
+  # `mise run` holds a line of stderr until it ends, so the prompt never showed. With a terminal,
+  # duo-sso talks to it directly; without one it reads nothing, which declines. stdout carries the
+  # credentials, so none of duo-sso's output goes there.
+  if (exec < /dev/tty) 2> /dev/null; then
+    set -- sh -c '"$@" < /dev/tty > /dev/tty 2>&1' sh "$@"
+  else
+    set -- sh -c '"$@" < /dev/null >&2' sh "$@"
+  fi
+  # duo-sso exits 1 when it skips the login because another caller, holding the lock, just logged in.
+  "$@" || valid || exit 1
 fi
 
 awk -v want="[$profile]" '
