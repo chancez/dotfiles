@@ -60,6 +60,8 @@ format = "[($branch)]($style)"
 style = "green"
 
 [git_status]
+# gitoxide's status takes ~500ms in a 30k-file repo; git takes ~100ms.
+use_git_executable = true
 format = '( $conflicted$untracked$modified$staged$renamed$deleted)( $ahead_behind)'
 conflicted = '[=](13) '
 ahead = '[⬆ ${count}](13)'
