@@ -21,10 +21,11 @@ local record dir generator output
 for record in $ZGEN_DIR/zgenom_*/*/*/.generator(N); do
   dir=${record:h}
 
-  # First line is the file the generator writes, the rest is the generator. -d '' so one spanning
-  # several lines survives being read back; it reports failure at end of file having assigned what
-  # it read, so the value is what to test rather than the status.
-  read -rd '' generator < $record
+  # First line is the file the generator writes, the rest is the generator, which can span several
+  # lines. $(<file) rather than `read -rd ''`: zsh's read -d switches the shell's terminal out of
+  # canonical mode even when reading a file, which stops a background shell with SIGTTOU, and
+  # zgenom's autoupdate sources .zshrc in one.
+  generator=$(<$record)
   output=$dir/${generator%%$'\n'*}
   generator=${${generator#*$'\n'}%$'\n'}
 

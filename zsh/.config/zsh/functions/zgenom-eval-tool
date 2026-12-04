@@ -62,7 +62,8 @@ if (( $+commands[${generator%% *}] )); then
   # Compared as well as the tool, so editing a generator in plugins.zsh takes effect on the next
   # save even though the tool itself has not changed.
   local recorded
-  [[ -s $record ]] && read -rd '' recorded < $record
+  # $(<file), not `read -rd ''`, which touches the terminal: see zgenom-refresh-tools.
+  [[ -s $record ]] && recorded=$(<$record)
 
   if zsh-tool-changed-since $output ${generator%% *} || [[ ${recorded%$'\n'} != $content ]]; then
     zsh-generate-file $output $generator || return
