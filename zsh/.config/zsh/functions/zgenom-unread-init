@@ -1,0 +1,34 @@
+# vim: set filetype=zsh :
+#
+# zgenom extension: rewrite the recompilation triggers `zgenom save` writes into init.zsh as plain
+# assignments, then recompile it.
+#
+#   zgenom unread-init
+#
+# zgenom writes them as `read -rd '' ages <<AGES; read -rd '' shas <<SHAS` heredocs, and zsh 5.9's
+# read -d switches the terminal out of canonical mode even when reading a heredoc: typeahead
+# re-echoes while a shell starts, and a shell sourcing init.zsh in the background stops with
+# SIGTTOU. Fixed in zsh (workers/51969) and proposed for zgenom (jandamm/zgenom#167), neither
+# released yet. Remove this once one is. Does nothing when init.zsh has no such block.
+
+emulate -L zsh
+
+local init=${ZGEN_INIT:-$ZGEN_DIR/init.zsh}
+[[ -s $init ]] || return 0
+
+local -a lines=("${(@f)"$(<$init)"}")
+# From a variable and with e, so it is compared as a string: <<AGES would be a pattern.
+local block="read -rd '' ages <<AGES; read -rd '' shas <<SHAS"
+local start=${lines[(ie)$block]}
+(( start <= $#lines )) || return 0
+local ages_end=${lines[(ieb:start:)AGES]} shas_end=${lines[(ieb:start:)SHAS]}
+(( ages_end < shas_end && shas_end <= $#lines )) || return 0
+
+local ages=${(F)lines[start+1,ages_end-1]} shas=${(F)lines[ages_end+1,shas_end-1]}
+# The `local ages shas` zgenom writes before the heredocs is replaced too.
+[[ ${lines[start-1]} == 'local ages shas' ]] && (( start-- ))
+lines[start,shas_end]=("local ages=${(q)ages} shas=${(q)shas}")
+
+# Quoted, as unquoted would drop the empty lines.
+print -rl -- "${lines[@]}" >| $init
+zgenom compile -U $init

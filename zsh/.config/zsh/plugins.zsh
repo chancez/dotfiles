@@ -17,6 +17,7 @@ autoload -Uz zgenom-refresh-tools zsh-generate-file zsh-tool-changed-since
 ZGENOM_EXTENSIONS+=(
   'eval-tool:Keep the output of a tool as a plugin, recording the command that generated it'
   'refresh-tools:Regenerate every eval-tool output whose tool has changed'
+  'unread-init:Rewrite init.zsh so it does not use read -d'
 )
 
 # Regenerate whatever a tool upgrade has made stale, before `zgenom saved` loads it below. This has
@@ -39,7 +40,7 @@ if ! zgenom saved; then
 
   # Declared here rather than with the functions above because only building the save needs it.
   # jandamm/zgenom-ext-eval used to be loaded for `zgenom eval`, which this replaced.
-  autoload -Uz zgenom-eval-tool
+  autoload -Uz zgenom-eval-tool zgenom-unread-init
 
   zgenom compdef
 
@@ -91,4 +92,6 @@ if ! zgenom saved; then
 
   # generate the init script from plugins above
   zgenom save
+  # Until jandamm/zgenom#167 or a zsh release with workers/51969: see zgenom-unread-init.
+  zgenom unread-init
 fi
