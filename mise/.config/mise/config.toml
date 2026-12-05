@@ -244,8 +244,22 @@ done
 "~/.config/cm"       = { source = "~/.dotfiles/cm/.config/cm",             mode = "symlink-each" }
 "~/.config/rex"      = { source = "~/.dotfiles/rex/.config/rex",           mode = "symlink-each" }
 "~/.config/fnox/config.toml" = { source = "~/.dotfiles/fnox/.config/fnox/config.toml", mode = "symlink" }
-# Per-host fnox providers and secrets. Empty here; config.work.toml replaces it on a work machine.
-"~/.config/fnox/local.toml"  = { content = "# Per-host fnox providers and secrets, imported by config.toml.\n" }
+# 1Password definitions; config.macos.toml links the real ones. Linux reads them over fnox forward.
+"~/.config/fnox/secrets.toml" = { content = "# Empty off macOS: these names come from a laptop through fnox forward.\n" }
+# Per-host fnox providers, secrets, and the [forward] list. config.work.toml replaces it on a work
+# machine, so its list must repeat these names.
+"~/.config/fnox/local.toml"  = { content = """
+# Per-host fnox providers and secrets, imported by config.toml.
+[forward]
+secrets = [
+  "REGISTRY_GHCR_IO_USERNAME", "REGISTRY_GHCR_IO_PASSWORD",
+  "REGISTRY_QUAY_IO_USERNAME", "REGISTRY_QUAY_IO_PASSWORD",
+  "REGISTRY_REGISTRY_REDHAT_IO_USERNAME", "REGISTRY_REGISTRY_REDHAT_IO_PASSWORD",
+]
+use_daemon = true
+""" }
+# Only credHelpers is ours; Docker Desktop owns the rest of config.json.
+"~/.docker/config.json/credhelpers" = { source = "~/.dotfiles/docker/.docker/credhelpers.json", merge = true }
 "~/.git-template"    = { source = "~/.dotfiles/git/.git-template",         mode = "symlink-each" }
 "~/.ssh"             = { source = "~/.dotfiles/ssh/.ssh",                   mode = "symlink-each" }  # links only config; leaves keys/known_hosts
 "~/.lima"            = { source = "~/.dotfiles/lima/.lima",                 mode = "symlink-each" }
