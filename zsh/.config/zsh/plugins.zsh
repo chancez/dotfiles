@@ -89,6 +89,7 @@ if ! zgenom saved; then
   zgenom eval-tool --completion crc crc completion zsh
   zgenom eval-tool --completion gr gr completion zsh
   zgenom eval-tool --completion kspaces kspaces completion zsh
+  zgenom eval-tool --completion kind kind completion zsh
   zgenom eval-tool --completion rex rex completion zsh
 
   # generate the init script from plugins above
