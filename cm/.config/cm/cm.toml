@@ -35,3 +35,9 @@ busy = "kill"
 
 [remote.hosts.white]
 [remote.hosts.dune]
+
+# fnox forward serve on a laptop (dev.fnox.forward), for docker and npm logins on these hosts.
+[[remote.forward]]
+env = "FNOX_FORWARD_SOCK"
+socket = "~/.cache/fnox/forward.sock"
+hosts = ["white", "chancez-dev"]
