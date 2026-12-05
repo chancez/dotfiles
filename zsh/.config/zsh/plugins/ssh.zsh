@@ -1,6 +1,6 @@
 # Provides an ssh-agent to every shell.
 #
-# In order: cm's per-session agent link, an agent forwarded into an ssh session, 1Password's, any other inherited agent that
+# In order: cm's per-session agent link, Rex's per-terminal agent socket, an agent forwarded into an ssh session, 1Password's, any other inherited agent that
 # answers, or one agent on a fixed socket shared by every shell. A forwarded agent stays tied to its
 # own connection, so two machines connected to the same host never fight over one. 1Password's beats
 # launchd's on macOS, which would otherwise always be inherited.
@@ -32,6 +32,11 @@ ssh_agent_select() {
   # typing. Kept even when nothing answers: the next client to attach brings an agent, and a shell that
   # switched away would never follow it.
   if [[ -n $CM_SESSION && $SSH_AUTH_SOCK == */agent-*.sock ]]; then
+    return 0
+  fi
+  # Rex gives each terminal a socket it repoints at `rex forward ssh-agent`, or at the server host's
+  # agent when no forward runs. Kept even when nothing answers, for the same reason as cm's.
+  if [[ -n $REX_SERVER && -n $SSH_AUTH_SOCK ]]; then
     return 0
   fi
   # sshd puts a forwarded agent at ssh-XXXXXXXXXX/agent.<pid> in its temp dir. $SSH_CONNECTION cannot
