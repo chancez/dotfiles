@@ -75,8 +75,9 @@ vim.opt.listchars:append({
   tab = "│─",
 })
 
--- clipboard
-if vim.env.SSH_TTY then
+-- clipboard: OSC 52 through the terminal wherever there is no local clipboard. Not keyed on SSH_TTY: a cm
+-- session's shell is started by the cm server, not sshd, so it has none.
+if vim.env.SSH_TTY or (vim.fn.has('mac') == 0 and not vim.env.DISPLAY and not vim.env.WAYLAND_DISPLAY) then
   vim.g.clipboard = 'osc52'
 end
 
