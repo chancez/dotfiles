@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- fnox forward serve for cm's [[remote.forward]]. Rendered by mise, which expands the home paths. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>dev.fnox.forward</string>
+  <key>ProgramArguments</key>
+  <array>
+    <!-- From the home directory, the shim runs the fnox the global mise config names. -->
+    <string>{{ env.HOME }}/.local/share/mise/shims/fnox</string>
+    <string>forward</string>
+    <string>serve</string>
+    <string>--socket</string>
+    <string>{{ env.HOME }}/.cache/fnox/forward.sock</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>{{ env.HOME }}</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <!-- op comes from Homebrew. -->
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/bin:/bin</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>{{ env.HOME }}/Library/Logs/fnox-forward.log</string>
+  <key>StandardErrorPath</key>
+  <string>{{ env.HOME }}/Library/Logs/fnox-forward.log</string>
+</dict>
+</plist>

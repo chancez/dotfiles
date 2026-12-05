@@ -121,3 +121,6 @@ run = "bash ~/.dotfiles/macos-defaults-extras.sh"
 "~/.1password/agent.sock" = { source = "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock", mode = "symlink" }
 "~/.config/containers/registries.conf.d/50-credential-helpers.conf" = { source = "~/.dotfiles/containers/.config/containers/registries.conf.d/50-credential-helpers.conf", mode = "symlink" }
 "~/.config/fnox/secrets.toml" = { source = "~/.dotfiles/fnox/.config/fnox/secrets.toml", mode = "symlink" }
+# Serves the [forward] list to remotes that cm attaches with [[remote.forward]]. Load it once with
+# launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/dev.fnox.forward.plist
+"~/Library/LaunchAgents/dev.fnox.forward.plist" = { source = "~/.dotfiles/fnox/dev.fnox.forward.plist.tera", mode = "template" }
