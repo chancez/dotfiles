@@ -76,6 +76,9 @@ path=(
   $HOME/.krew/bin
   $mise_path
   "/Applications/Android Studio.app/Contents/MacOS"
+  # The Rex app puts its CLI on PATH only for terminals it spawns. Listing it here lets a Rex
+  # client connecting over SSH find `rex`.
+  "$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS"
   $GOBIN
   $brew_paths
   /snap/bin
