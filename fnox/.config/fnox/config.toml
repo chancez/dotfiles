@@ -1,0 +1,17 @@
+# Global fnox config for every directory on this machine.
+#
+# secrets.toml holds the 1Password providers and definitions; mise deploys it only on macOS, where
+# 1Password is. A Linux host reads the same names from a laptop through fnox forward, and without a
+# forward fnox reports them as not found, so docker pulls anonymously instead of failing.
+#
+# local.toml holds what only some hosts have: the work 1Password account and the [forward] list.
+# The list lives there because this file's would win over an import's. mise writes both files on
+# every host, because a missing import is an error.
+import = ["secrets.toml", "local.toml"]
+
+# The daemon keeps resolved values in memory only. Without it every read calls op, and each op call
+# from a new terminal session asks for Touch ID.
+[daemon]
+enabled = true
+cache_ttl = "8h"
+max_cache_ttl = "12h"
