@@ -1,5 +1,3 @@
--- Migrated from kitty (~/.config/kitty/kitty.conf). kitty_mod is cmd.
-
 -- Session picker moves to cmd+p; cmd+k focuses the pane above, as in kitty.
 rex.bind("cmd+p", "session.switch")
 
@@ -54,3 +52,15 @@ rex.bind("resize/cmd+l", "pane.focus", { direction = "right" })
 rex.bind("resize/esc", "client.mode.exit")
 rex.bind("resize/enter", "client.mode.exit")
 rex.bind("resize/q", "client.mode.exit")
+
+-- Toggle between the two most recent panes by alternating back and forward.
+local went_back = false
+rex.action {
+  name = "navigate_toggle",
+  title = "Toggle Previous Pane",
+  run = function(ctx, args)
+    rex.client.queue(went_back and "client.navigate.forward" or "client.navigate.back")
+    went_back = not went_back
+  end,
+}
+rex.bind("alt+cmd+/", "navigate_toggle")
