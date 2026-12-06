@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+#MISE description="Apply Rex app settings and the One Dark theme through the running Rex app"
+# Rex keeps these in its own preferences, not init.lua: rex.set only covers resume rules so far.
+set -euo pipefail
+
+# Client actions are ambiguous when another app, such as RexPocket, is connected.
+REX_CLIENT="$(rex client ls --json | jq -r '[.clients[] | select(.info.name == "Rex" and .info.platform == "macos")][0].client_id // empty')"
+[[ -n "$REX_CLIENT" ]] || { echo "Rex for Mac is not connected" >&2; exit 1; }
+export REX_CLIENT
+
+# Importing the same file again updates the existing theme rather than adding a copy.
+rex do client.theme.import path="$MISE_CONFIG_ROOT/rex/.config/rex/themes/onedark"
+
+# Match kitty, which falls back to Menlo because plain JetBrains Mono is not installed.
+# The Nerd Font supplies icons Menlo lacks; kitty bundles its own.
+rex do client.setting.terminal.typography.font value=Menlo
+rex do client.setting.terminal.typography.size value=12
+rex do client.setting.terminal.advanced_fonts.fallback_fonts value="JetBrainsMono Nerd Font Mono"
+rex do client.setting.terminal.advanced_fonts.ligatures value=false
+# kitty draws macOS text heavier and Menlo's cells 14pt tall; Rex's defaults are thinner and 15pt.
+# Line height is a percent; -4 through -8 all give 14pt cells.
+rex do client.setting.terminal.advanced_fonts.smoothing value=true
+rex do client.setting.terminal.typography.line_height value=-6
+
+# Draw colors as programs send them, as kitty does. Contrast correction lifts dim text such as
+# neovim's comments and line numbers toward the foreground.
+rex do client.setting.terminal.colors.contrast value=false
+rex do client.setting.terminal.colors.palette value=false
+
+# Draw unfocused panes the same as the focused one. Opacity values are percentages.
+rex do client.setting.interface.inactive_panes.content_opacity value=100
+rex do client.setting.interface.inactive_panes.surface_opacity value=100
+# With no fade, the edge highlight is what marks the focused pane.
+rex do client.setting.interface.active_panes.active_border value=true
+rex do client.setting.interface.active_panes.active_border_color value=accent
+
+# Comfortable panes leave a gap between splits.
+rex do client.setting.interface.panes.density value=comfortable
