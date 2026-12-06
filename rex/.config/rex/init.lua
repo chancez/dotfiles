@@ -20,11 +20,89 @@ rex.bind("cmd+o", "pane.split", { direction = "down" })
 rex.bind("cmd+e", "pane.split", { direction = "right" })
 rex.bind("shift+cmd+w", "pane.close")
 
--- Focus and move panes
-rex.bind("cmd+h", "pane.focus", { direction = "left" })
-rex.bind("cmd+j", "pane.focus", { direction = "down" })
-rex.bind("cmd+k", "pane.focus", { direction = "up" })
-rex.bind("cmd+l", "pane.focus", { direction = "right" })
+-- Focus and move panes.
+-- pane.focus always picks the nearest pane, so going down and back up can land on a
+-- different pane than the one you left. focus_recent picks, among the panes touching
+-- that side, the one this action last left or reached, and otherwise defers to Rex.
+local focus_stamps, focus_clock = {}, 0
+local function stamp(block_id)
+  focus_clock = focus_clock + 1
+  focus_stamps[block_id] = focus_clock
+end
+
+-- Panes in the tiled layer holding block_id, as block_id -> {x, y, w, h}.
+local function tiled_rects(view, block_id)
+  for _, window in ipairs(view.windows or {}) do
+    for _, layer in ipairs(window.layers or {}) do
+      if layer.kind == "tiled" then
+        local rects = {}
+        local function walk(node)
+          if node.block_id then
+            rects[node.block_id] = node.rect
+          elseif node.split then
+            walk(node.split.before)
+            walk(node.split.after)
+          end
+        end
+        walk(layer.layout)
+        if rects[block_id] then return rects end
+      end
+    end
+  end
+end
+
+local EPS = 1e-3
+local function overlaps(a0, a1, b0, b1)
+  return math.min(a1, b1) - math.max(a0, b0) > EPS
+end
+
+-- Whether pane b borders pane a on side dir.
+local function touches(a, b, dir)
+  local ax, ay, aw, ah = a[1], a[2], a[3], a[4]
+  local bx, by, bw, bh = b[1], b[2], b[3], b[4]
+  if dir == "up" then return math.abs(by + bh - ay) < EPS and overlaps(ax, ax + aw, bx, bx + bw) end
+  if dir == "down" then return math.abs(ay + ah - by) < EPS and overlaps(ax, ax + aw, bx, bx + bw) end
+  if dir == "left" then return math.abs(bx + bw - ax) < EPS and overlaps(ay, ay + ah, by, by + bh) end
+  return math.abs(ax + aw - bx) < EPS and overlaps(ay, ay + ah, by, by + bh)
+end
+
+rex.action{
+  name = "focus_recent",
+  title = "Focus Pane, Returning to the Last One",
+  args = { direction = "string" },
+  run = function(ctx, args)
+    local view = ctx.block_id and rex.session.view{ session_id = ctx.session_id }
+    local rects = view and tiled_rects(view, ctx.block_id)
+    local best
+    if rects then
+      stamp(ctx.block_id)
+      local current = rects[ctx.block_id]
+      for id, rect in pairs(rects) do
+        if id ~= ctx.block_id and focus_stamps[id] and touches(current, rect, args.direction)
+          and (not best or focus_stamps[id] > focus_stamps[best]) then
+          best = id
+        end
+      end
+    end
+    if best then
+      rex.session.focus_block{ session_id = ctx.session_id, block_id = best }
+    else
+      rex.session.focus_direction{ session_id = ctx.session_id, direction = args.direction }
+    end
+    -- Record where focus landed, so coming back here prefers it.
+    local after = rex.session.view{ session_id = ctx.session_id }
+    for _, window in ipairs(after and after.windows or {}) do
+      if window.window_id == after.active_window_id and window.focused_block_id then
+        stamp(window.focused_block_id)
+      end
+    end
+  end,
+}
+
+rex.bind("cmd+h", "focus_recent", { direction = "left" })
+rex.bind("cmd+j", "focus_recent", { direction = "down" })
+rex.bind("cmd+k", "focus_recent", { direction = "up" })
+rex.bind("cmd+l", "focus_recent", { direction = "right" })
 rex.bind("shift+cmd+h", "pane.move", { direction = "left" })
 rex.bind("shift+cmd+j", "pane.move", { direction = "down" })
 rex.bind("shift+cmd+k", "pane.move", { direction = "up" })
