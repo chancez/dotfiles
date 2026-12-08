@@ -19,7 +19,8 @@ delete_branch = true
 
 [sidebar]
 width = 35
-popup = "panel"
+popup = "float"
+menu = "float"
 # trace = "/tmp/kspaces-tea.log"
 
 # kspaces kitty install's files, included from kitty.conf: rewrite them when another
