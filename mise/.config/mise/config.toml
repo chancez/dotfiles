@@ -157,11 +157,9 @@ aws-cli = "latest"
 # 1Password CLI. Linux only: macOS gets it from the 1password-cli cask in the Brewfile.
 op = { version = "latest", os = ["linux"] }
 # Secrets from 1Password, cached in memory by its daemon. See fnox/.config/fnox/config.toml.
-# Built from main for fnox forward until v1.52.0 ships; then back to fnox = "latest". The build needs
-# CARGO_NET_GIT_FETCH_WITH_CLI=true (github is rewritten to ssh) and
-# MISE_TRUSTED_CONFIG_PATHS=~/.cargo/git/checkouts (fnox-core's build.rs runs mise in the checkout).
-# No default features: 1Password and forward need none, and fido2 needs libudev headers on Linux.
-"cargo:https://github.com/jdx/fnox" = { version = "rev:79f4923", default-features = false }
+# 1.52.0 has fnox forward and get --timeout. Pinned because minimum_release_age hides it from
+# "latest" until 2026-12-14; go back to "latest" after that.
+fnox = "1.52.0"
 
 # Render mermaidjs diagrams locally
 "npm:@mermaid-js/mermaid-cli" = "latest"
