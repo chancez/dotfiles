@@ -83,4 +83,5 @@ run = ["sudo locale-gen en_US.UTF-8", 'sudo usermod -aG docker "$(id -un)"']
 run = 'sudo usermod --shell "$(command -v zsh)" "$(id -un)"'
 
 [tools]
+# TODO: Replace with prebuilt binaries after upgrading to Ubuntu 24.04 or 26.04
 "cargo:tree-sitter-cli" = "0.27.0"
