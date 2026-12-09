@@ -1,3 +1,5 @@
+dofile(os.getenv("HOME") .. "/projects/kspaces/docs/rex/init.lua")
+
 -- Session picker moves to cmd+p; cmd+k focuses the pane above, as in kitty.
 rex.bind("cmd+p", "session.switch")
 
@@ -66,12 +68,12 @@ local function touches(a, b, dir)
   return math.abs(ax + aw - bx) < EPS and overlaps(ay, ay + ah, by, by + bh)
 end
 
-rex.action{
+rex.action {
   name = "focus_recent",
   title = "Focus Pane, Returning to the Last One",
   args = { direction = "string" },
   run = function(ctx, args)
-    local view = ctx.block_id and rex.session.view{ session_id = ctx.session_id }
+    local view = ctx.block_id and rex.session.view { session_id = ctx.session_id }
     local rects = view and tiled_rects(view, ctx.block_id)
     local best
     if rects then
@@ -79,18 +81,18 @@ rex.action{
       local current = rects[ctx.block_id]
       for id, rect in pairs(rects) do
         if id ~= ctx.block_id and focus_stamps[id] and touches(current, rect, args.direction)
-          and (not best or focus_stamps[id] > focus_stamps[best]) then
+            and (not best or focus_stamps[id] > focus_stamps[best]) then
           best = id
         end
       end
     end
     if best then
-      rex.session.focus_block{ session_id = ctx.session_id, block_id = best }
+      rex.session.focus_block { session_id = ctx.session_id, block_id = best }
     else
-      rex.session.focus_direction{ session_id = ctx.session_id, direction = args.direction }
+      rex.session.focus_direction { session_id = ctx.session_id, direction = args.direction }
     end
     -- Record where focus landed, so coming back here prefers it.
-    local after = rex.session.view{ session_id = ctx.session_id }
+    local after = rex.session.view { session_id = ctx.session_id }
     for _, window in ipairs(after and after.windows or {}) do
       if window.window_id == after.active_window_id and window.focused_block_id then
         stamp(window.focused_block_id)
@@ -132,13 +134,28 @@ rex.bind("resize/enter", "client.mode.exit")
 rex.bind("resize/q", "client.mode.exit")
 
 -- Toggle between the two most recent panes by alternating back and forward.
-local went_back = false
-rex.action {
-  name = "navigate_toggle",
-  title = "Toggle Previous Pane",
-  run = function(ctx, args)
-    rex.client.queue(went_back and "client.navigate.forward" or "client.navigate.back")
-    went_back = not went_back
-  end,
-}
-rex.bind("alt+cmd+/", "navigate_toggle")
+-- local went_back = false
+-- rex.action {
+--   name = "navigate_toggle",
+--   title = "Toggle Previous Pane",
+--   run = function(ctx, args)
+--     rex.client.queue(went_back and "client.navigate.forward" or "client.navigate.back")
+--     went_back = not went_back
+--   end,
+-- }
+-- rex.bind("alt+cmd+/", "navigate_toggle")
+
+-- The bindings kspaces' kitty.conf suggests, in Rex's terms. cmd+p replaces Rex's own session picker.
+rex.bind("f3", "kspaces_focus")
+rex.bind("f4", "kspaces_toggle")
+rex.bind("cmd+p", "kspaces_pick_windows")
+rex.bind("cmd+shift+p", "kspaces_pick")
+rex.bind("cmd+alt+[", "kspaces_prev")
+rex.bind("cmd+alt+]", "kspaces_next")
+rex.bind("cmd+alt+/", "kspaces_recent")
+rex.bind("cmd+shift+n", "kspaces_new")
+rex.bind("cmd+z", "kspaces_suspend")
+rex.bind("cmd+shift+z", "kspaces_remove")
+for _, k in ipairs({ "j", "k", "up", "down", "enter" }) do
+  rex.bind("cmd+alt+" .. k, "kspaces_key", { key = k })
+end
