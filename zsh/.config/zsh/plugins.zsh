@@ -91,6 +91,9 @@ if ! zgenom saved; then
   zgenom eval-tool --completion kspaces kspaces completion zsh
   zgenom eval-tool --completion kind kind completion zsh
   zgenom eval-tool --completion rex rex completion zsh
+  # npm's output is a script meant to be sourced, so it gets the #compdef line compinit looks for
+  # and a call to the function it defines, to complete on the first autoload.
+  zgenom eval-tool --completion npm 'npm completion | { echo "#compdef npm"; cat; echo "_npm_completion \"\$@\"" }'
 
   # generate the init script from plugins above
   zgenom save
