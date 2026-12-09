@@ -1,0 +1,25 @@
+# vim: set filetype=zsh :
+#
+# Put a file on the macOS clipboard as a file object (like Finder cmd+c), so apps such as Slack
+# paste it as an attachment rather than as its path. The shell version of nvim's :YankFileObject.
+#
+#   copy-file-object <path>
+
+if (( $# != 1 )); then
+  print -u2 "usage: copy-file-object <path>"
+  return 2
+fi
+
+local file=${1:A}
+if [[ ! -e $file ]]; then
+  print -u2 "copy-file-object: no such file: $1"
+  return 1
+fi
+
+osascript \
+  -e 'on run argv' \
+  -e 'set the clipboard to POSIX file (item 1 of argv)' \
+  -e 'end run' \
+  $file || return
+
+print "Copied file object: $file"
