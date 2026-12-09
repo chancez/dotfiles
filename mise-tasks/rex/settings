@@ -36,3 +36,7 @@ rex do client.setting.interface.active_panes.active_border_color value=accent
 
 # Comfortable panes leave a gap between splits.
 rex do client.setting.interface.panes.density value=comfortable
+
+# A click on an unfocused pane only focuses it, so a TUI there needs a second click. Focusing the pane under
+# the pointer lets the first one reach it.
+rex do client.setting.interface.splits_focus.focus_follows_mouse value=true
