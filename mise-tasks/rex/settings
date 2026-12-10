@@ -27,6 +27,12 @@ rex do client.setting.terminal.typography.line_height value=-6
 rex do client.setting.terminal.colors.contrast value=false
 rex do client.setting.terminal.colors.palette value=false
 
+# Keep a block cursor even when programs such as neovim ask for a bar.
+rex do client.setting.terminal.cursor.style value=block
+rex do client.setting.terminal.cursor.force value=true
+rex do client.setting.terminal.cursor.blink value=normal
+rex do client.setting.terminal.cursor.shaders value=false
+
 # Draw unfocused panes the same as the focused one. Opacity values are percentages.
 rex do client.setting.interface.inactive_panes.content_opacity value=100
 rex do client.setting.interface.inactive_panes.surface_opacity value=100
