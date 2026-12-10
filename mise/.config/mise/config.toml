@@ -186,6 +186,13 @@ dyff = "latest"
 "go:github.com/cloudentity/oauth2c" = "latest"
 oh-my-pi = { version = "latest", rename_exe = "omp" }
 "github:skardyy/mcat" = "latest"
+# The release binary needs the Lua library beside it: amber.lua finds the CLI at bin/amber.
+"github:rawnly/amber" = { version = "latest", bin_path = "bin", rename_exe = "amber", postinstall = '''
+set -eu
+v=$MISE_TOOL_VERSION
+curl -fsSL "https://github.com/rawnly/amber/releases/download/v$v/amber-$v.tar.gz" |
+  tar xz -C "$MISE_TOOL_INSTALL_PATH" --strip-components 1 "amber-$v/amber.lua" "amber-$v/amber"
+''' }
 
 # .zshrc runs `mise activate` itself and paths.zsh puts the shims on $PATH. Disable every
 # target explicitly so bootstrap never writes activation into rc files.

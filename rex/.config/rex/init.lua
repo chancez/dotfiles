@@ -1,3 +1,22 @@
+-- Amber is installed by mise (github:rawnly/amber); latest/ survives upgrades.
+local mise_data = os.getenv("MISE_DATA_DIR")
+    or (os.getenv("XDG_DATA_HOME") or (os.getenv("HOME") .. "/.local/share")) .. "/mise"
+local amber_lua = mise_data .. "/installs/github-rawnly-amber/latest/amber.lua"
+
+-- Without this check, a machine mise has not installed Amber on fails the whole config.
+local amber_file = io.open(amber_lua)
+if amber_file then
+  amber_file:close()
+  local amber = dofile(amber_lua)
+  amber.setup({
+    plugins = {
+      -- { "rawnly/smart-splits-backend-rex", main = "smart-splits-rex", opts = { resize_amount = 3 } },
+    },
+  })
+else
+  rex.log("error", "amber: not installed at " .. amber_lua .. "; run mise install")
+end
+
 dofile(os.getenv("HOME") .. "/projects/kspaces/docs/rex/init.lua")
 
 -- Session picker moves to cmd+p; cmd+k focuses the pane above, as in kitty.

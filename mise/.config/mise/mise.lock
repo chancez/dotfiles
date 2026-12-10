@@ -315,6 +315,28 @@ checksum = "blake3:934ecd385cadec73b4e4ac65eaac95c5b8844cae9892b4610438e5b2ab807
 url = "https://github.com/fwcd/kotlin-language-server/releases/download/1.3.13/server.zip"
 url_api = "https://api.github.com/repos/fwcd/kotlin-language-server/releases/assets/221467839"
 
+[[tools."github:rawnly/amber"]]
+version = "0.1.1"
+backend = "github:rawnly/amber"
+specifiers = ["latest"]
+
+[tools."github:rawnly/amber"."platforms.linux-arm64"]
+checksum = "sha256:03c5cf2c7918fb0520e73753b6e3f048f7ec02974c187381e6a5323e667faf02"
+checksum_source = "mise-versions"
+url = "https://github.com/rawnly/amber/releases/download/v0.1.1/amber-linux-arm64"
+url_api = "https://api.github.com/repos/rawnly/amber/releases/assets/792501740"
+
+[tools."github:rawnly/amber"."platforms.linux-x64"]
+checksum = "sha256:c008958d05fc793d600f2b94061d4019d13ef75b8c7bb72705b956f27b7ab35a"
+checksum_source = "mise-versions"
+url = "https://github.com/rawnly/amber/releases/download/v0.1.1/amber-linux-amd64"
+url_api = "https://api.github.com/repos/rawnly/amber/releases/assets/792501748"
+
+[tools."github:rawnly/amber"."platforms.macos-arm64"]
+checksum = "sha256:760f9554b0b246e68e1f81b125d749275b95b93605a5019a795cd08e4aca8b01"
+url = "https://github.com/rawnly/amber/releases/download/v0.1.1/amber-darwin-arm64"
+url_api = "https://api.github.com/repos/rawnly/amber/releases/assets/792501747"
+
 [[tools."github:skardyy/mcat"]]
 version = "0.6.8"
 backend = "github:skardyy/mcat"
