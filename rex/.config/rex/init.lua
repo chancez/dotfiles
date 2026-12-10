@@ -178,3 +178,22 @@ rex.bind("cmd+shift+z", "kspaces_remove")
 for _, k in ipairs({ "j", "k", "up", "down", "enter" }) do
   rex.bind("cmd+alt+" .. k, "kspaces_key", { key = k })
 end
+
+-- What Rex brings back after its server restarts, beside what reports for itself (see Rex's resume
+-- rules). Each comes back in the pane it ran in.
+local home = os.getenv("HOME")
+-- gr with whatever it ran, up to three arguments, its flags anywhere among them. A subcommand comes back
+-- too, should one be in the foreground when the server stops.
+local gr_flags = {
+  ["--author"] = { "keep", values = 1 }, ["--base"] = { "keep", values = 1 },
+  ["-c"] = { "keep", values = 1 }, ["--change"] = { "keep", values = 1 },
+  ["-C"] = { "keep", values = 1 }, ["--repo"] = { "keep", values = 1 },
+  ["--db"] = { "keep", values = 1 }, ["--debug"] = "keep", ["--json"] = "keep",
+}
+for n = 0, 3 do
+  local command = { "gr" }
+  for _ = 1, n do command[#command + 1] = rex.match.any end
+  rex.set("resume.trust.gr-" .. n, { command = command, flags = gr_flags, detect = true })
+end
+rex.set("resume.trust.vim", { command = { { "nvim", "vim" } }, detect = true })
+rex.set("resume.trust.vim-file", { command = { { "nvim", "vim" }, rex.match.under(home) }, detect = true })
