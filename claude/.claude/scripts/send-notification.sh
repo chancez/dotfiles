@@ -1,6 +1,6 @@
 #!/bin/bash
 # Send a macOS notification that says which session it came from, and focuses that
-# session's kitty window when clicked.
+# session's Rex block or kitty window when clicked.
 #
 # Usage: send-notification.sh EVENT MESSAGE [CWD] [SESSION_ID] [SOUND]
 #
@@ -96,6 +96,8 @@ location() {
 # Hooks inherit these from kitty, even when Claude runs headless inside neovim.
 KITTY_BIN="/Applications/kitty.app/Contents/MacOS/kitty"
 CM_BIN=$(command -v cm 2>/dev/null)
+REX_BIN=$(command -v rex 2>/dev/null)
+SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 
 # The title Claude Code shows for the session, which is how a session is recognised on
 # screen. Nothing in the hook input carries it, and it does not live in one place
@@ -196,7 +198,14 @@ ARGS=(
 # cm tracks what its session's current client reported, so ask cm at click time. This
 # is also why the previous ZMX_SESSION lookup never ran: zmx became cm, so the
 # variable was never set and every click fell through to the stale id.
-if [ -n "$CM_SESSION" ] && [ -n "$CM_BIN" ] && [ -x "$KITTY_BIN" ]; then
+if [ -n "$REX_BLOCK" ] && [ -n "$REX_SERVER" ] && [ -n "$REX_BIN" ]; then
+  # The helper looks up the block's current session and tab at click time.
+  ARGS+=(
+    -activate com.superlogical.rex
+    -execute "$(printf '%q %q %q %q' \
+      "$SCRIPT_DIR/focus-rex-block.sh" "$REX_BIN" "$REX_SERVER" "$REX_BLOCK")"
+  )
+elif [ -n "$CM_SESSION" ] && [ -n "$CM_BIN" ] && [ -x "$KITTY_BIN" ]; then
   # The single quotes are the point: KITTY_LISTEN_ON and KITTY_WINDOW_ID have to reach
   # the click-time shell unexpanded, so it reads what the eval above just set.
   # shellcheck disable=SC2016
