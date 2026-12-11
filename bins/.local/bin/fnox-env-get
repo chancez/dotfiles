@@ -1,0 +1,44 @@
+#!/bin/sh
+# Prints one fnox secret for a shell startup hook, such as a mise env template.
+#
+# Usage: fnox-env-get KEY
+#
+#   FOO = { value = '''{{ exec(command=`fnox-env-get FOO || true`) }}''', redact = true }
+#
+# Each fnox read that misses the daemon cache runs op, and each op run asks 1Password for approval.
+# A terminal restoring many shells at once would raise one prompt per shell per secret, so reads are
+# serialized: the first raises the prompt and the rest read the cache it fills. A failed or timed out
+# read makes every shell skip reads for FNOX_ENV_BACKOFF seconds rather than ask again. The daemon
+# still caches an approval given after the timeout, so the next prompt after the backoff has it.
+set -eu
+
+if [ $# -lt 1 ]; then
+  echo "usage: fnox-env-get KEY" >&2
+  exit 2
+fi
+
+dir="${XDG_CACHE_HOME:-$HOME/.cache}/fnox"
+lock="$dir/env-get.lock"
+failed="$dir/env-get.failed"
+
+if [ "$1" != "--locked" ]; then
+  mkdir -p "$dir"
+  # Longer than the read's timeout, so a waiting shell sees the failure the holder recorded.
+  if command -v flock >/dev/null 2>&1; then
+    exec flock -w 10 "$lock" "$0" --locked "$1"
+  fi
+  exec lockf -t 10 "$lock" "$0" --locked "$1"
+fi
+
+key="$2"
+if [ -s "$failed" ] && [ $(($(date +%s) - $(cat "$failed"))) -lt "${FNOX_ENV_BACKOFF:-30}" ]; then
+  exit 1
+fi
+# From / so a project's fnox.toml cannot change which secret KEY resolves to. stdin is /dev/null so op
+# fails instead of asking on the terminal to add an account.
+cd /
+if mise x -- fnox get "$key" --timeout "${FNOX_ENV_TIMEOUT:-3s}" </dev/null 2>/dev/null; then
+  exit 0
+fi
+date +%s >"$failed"
+exit 1
