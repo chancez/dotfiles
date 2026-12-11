@@ -59,6 +59,10 @@ local auto_enable_servers = {
         },
         schemas = {
           ["https://json.schemastore.org/github-workflow.json"] = "/.github/workflows/*",
+          ["https://www.schemastore.org/openapi-3.X.json"] = {
+            "*openapi*.{yml,yaml}",
+            "*swagger*.{yml,yaml}",
+          },
         },
       }
     },
