@@ -137,8 +137,13 @@ local function lspAttach(bufnr, client)
 
   util.map_and_define_user_command('LspRename', '<leader>rn', function() vim.lsp.buf.rename() end, bufnr)
   util.map_and_define_user_command('LspDeclaration', 'gD', function() vim.lsp.buf.declaration() end, bufnr)
-  util.map_and_define_user_command('LspDefinition', 'gd',
-    function() require("telescope.builtin").lsp_definitions({ fname_width = 75 }) end, bufnr)
+  util.map_and_define_user_command('LspDefinition', 'gd', function()
+    -- yamlls only resolves anchors, so follow $refs (e.g. OpenAPI) ourselves.
+    if vim.bo[bufnr].filetype:match('^yaml') and require('config.yaml').goto_ref() then
+      return
+    end
+    require("telescope.builtin").lsp_definitions({ fname_width = 75 })
+  end, bufnr)
   util.map_and_define_user_command('LspTypeDefinition', '<leader>D',
     function() require("telescope.builtin").lsp_type_definitions() end, bufnr)
   util.map_and_define_user_command('LspReferences', 'gr',

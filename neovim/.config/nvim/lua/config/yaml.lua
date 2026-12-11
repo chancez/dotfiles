@@ -147,4 +147,124 @@ function M.yank_key_path(register)
   vim.notify("Yanked key path to register " .. register)
 end
 
+--- Node text with surrounding quotes removed.
+---@param node TSNode
+---@param bufnr integer
+---@return string
+local function scalar_text(node, bufnr)
+  local text = vim.treesitter.get_node_text(node, bufnr)
+  return (text:gsub("^(['\"])(.*)%1$", "%2"))
+end
+
+local container_types = {
+  block_mapping = true,
+  flow_mapping = true,
+  block_sequence = true,
+  flow_sequence = true,
+}
+
+--- Descend through document/block_node/flow_node wrappers to a mapping or sequence.
+---@param node TSNode?
+---@return TSNode?
+local function unwrap(node)
+  while node and not container_types[node:type()] do
+    local next
+    for child in node:iter_children() do
+      if child:named() and not vim.tbl_contains({ 'comment', 'anchor', 'tag' }, child:type()) then
+        next = child
+        break
+      end
+    end
+    node = next
+  end
+  return node
+end
+
+--- Find the child of a mapping or sequence for one JSON pointer token.
+--- Returns the node to jump to and the value node to descend into.
+---@param container TSNode
+---@param token string
+---@param bufnr integer
+---@return TSNode?, TSNode?
+local function find_child(container, token, bufnr)
+  local is_seq = container:type():match('sequence$')
+  local index = tonumber(token)
+  local i = 0
+  for child in container:iter_children() do
+    local t = child:type()
+    if is_seq and (t == 'block_sequence_item' or t == 'flow_node') then
+      if i == index then
+        return child, t == 'flow_node' and child or child:named_child(0)
+      end
+      i = i + 1
+    elseif not is_seq and (t == 'block_mapping_pair' or t == 'flow_pair') then
+      local key = child:field('key')[1]
+      if key and scalar_text(key, bufnr) == token then
+        return child, child:field('value')[1]
+      end
+    end
+  end
+end
+
+--- Return the $ref value at the cursor, or nil if the cursor is not on a $ref.
+---@return string?
+function M.ref_at_cursor()
+  local ok, node = pcall(vim.treesitter.get_node)
+  if not ok or not node then
+    return nil
+  end
+  local pair = find_block_mapping_pair(node)
+  local key = pair and pair:field('key')[1]
+  local value = pair and pair:field('value')[1]
+  if not key or not value or scalar_text(key, 0) ~= '$ref' then
+    return nil
+  end
+  return scalar_text(value, 0)
+end
+
+--- Jump to the target of the $ref at the cursor (local or relative file refs).
+--- Returns false if the cursor is not on a $ref.
+---@return boolean
+function M.goto_ref()
+  local ref = M.ref_at_cursor()
+  if not ref then
+    return false
+  end
+
+  local file, pointer = ref:match('^([^#]*)#?(.*)$')
+  local bufnr = vim.api.nvim_get_current_buf()
+  if file ~= '' then
+    local path = vim.fs.normalize(vim.fs.joinpath(vim.fs.dirname(vim.api.nvim_buf_get_name(0)), file))
+    bufnr = vim.fn.bufadd(path)
+    vim.fn.bufload(bufnr)
+  end
+
+  local parser = vim.treesitter.get_parser(bufnr, 'yaml')
+  ---@type TSNode?
+  local target = parser:parse()[1]:root()
+  local node = target
+  for token in pointer:gmatch('[^/]+') do
+    token = token:gsub('%%(%x%x)', function(h) return string.char(tonumber(h, 16)) end)
+    token = token:gsub('~1', '/'):gsub('~0', '~')
+    local container = unwrap(node)
+    if container then
+      target, node = find_child(container, token, bufnr)
+    else
+      target = nil
+    end
+    if not target then
+      vim.notify("Unresolved $ref: " .. ref, vim.log.levels.WARN)
+      return true
+    end
+  end
+
+  vim.cmd("normal! m'")
+  if bufnr ~= vim.api.nvim_get_current_buf() then
+    vim.api.nvim_set_current_buf(bufnr)
+  end
+  local row, col = target:start()
+  vim.api.nvim_win_set_cursor(0, { row + 1, col })
+  return true
+end
+
 return M
