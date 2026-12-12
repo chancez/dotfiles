@@ -35,8 +35,14 @@ ssh_agent_select() {
     return 0
   fi
   # Rex gives each terminal a socket it repoints at `rex forward ssh-agent`, or at the server host's
-  # agent when no forward runs. Kept even when nothing answers, for the same reason as cm's.
+  # agent when no forward runs. Kept even when nothing answers, for the same reason as cm's. On macOS
+  # the server's agent is launchd's, which holds no keys, so a terminal with no forward at start takes
+  # 1Password's instead and misses a forward started later.
   if [[ -n $REX_SERVER && -n $SSH_AUTH_SOCK ]]; then
+    if [[ ${SSH_AUTH_SOCK:A} == */com.apple.launchd.*/Listeners ]] && _ssh_agent_alive "$sock"; then
+      export SSH_AUTH_SOCK="$sock"
+      unset SSH_AGENT_PID
+    fi
     return 0
   fi
   # sshd puts a forwarded agent at ssh-XXXXXXXXXX/agent.<pid> in its temp dir. $SSH_CONNECTION cannot
