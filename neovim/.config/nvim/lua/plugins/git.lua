@@ -124,5 +124,31 @@ return {
       { "<leader>rx", "<cmd>Review export<cr>",  desc = "Review: export" },
     },
     opts = {},
-  }
+  },
+  {
+    "chancez/gr",
+    dir = "~/projects/gr",
+    opts = {
+      picker = "telescope",
+    },
+    lazy = false,
+    keys = {
+      { "<leader>gc", ":Gr comment<cr>",          mode = { "n", "x" },                              desc = "gr: comment on the line or selection" },
+      { "<leader>gC", "<cmd>Gr comment file<cr>", desc = "gr: comment on the file" },
+      { "<leader>gt", "<cmd>Gr thread<cr>",       desc = "gr: show the thread here" },
+      { "<leader>gr", "<cmd>Gr reply<cr>",        desc = "gr: reply to the thread here" },
+      { "<leader>gR", "<cmd>Gr resolve<cr>",      desc = "gr: resolve the thread here" },
+      { "<leader>ga", "<cmd>Gr address<cr>",      desc = "gr: mark the thread here addressed" },
+      { "<leader>gf", "<cmd>Gr fold<cr>",         desc = "gr: fold the thread here, or unfold it" },
+      { "<leader>ge", "<cmd>Gr expand<cr>",       desc = "gr: show all of the thread here, or less" },
+      { "<leader>gT", "<cmd>Gr threads<cr>",      desc = "gr: unresolved threads to quickfix" },
+      { "<leader>gh", "<cmd>Gr toggle<cr>",       desc = "gr: show or hide comments" },
+      { "<leader>gw", "<cmd>Gr wrap<cr>",         desc = "gr: wrap comments, or not" },
+      { "<leader>gd", "<cmd>Gr diff<cr>",         desc = "gr: the change's diff" },
+      { "<leader>gm", "<cmd>Gr mark<cr>",         desc = "gr: mark the file reviewed" },
+      { "<leader>gS", "<cmd>Gr submit<cr>",       desc = "gr: submit the review" },
+      { "]t",         "<cmd>Gr next<cr>",         desc = "gr: next thread" },
+      { "[t",         "<cmd>Gr prev<cr>",         desc = "gr: previous thread" },
+    },
+  },
 }
