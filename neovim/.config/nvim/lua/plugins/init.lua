@@ -278,5 +278,17 @@ return {
         telescope = {},
       },
     },
-  }
+  },
+  {
+    'stevearc/aerial.nvim',
+    opts = {},
+    -- Optional dependencies
+    dependencies = {
+      "nvim-treesitter/nvim-treesitter",
+      "nvim-tree/nvim-web-devicons"
+    },
+    keys = {
+      { '<c-e>', '<cmd>AerialToggle!<CR>', desc = '', mode = { 'n', 'x' } },
+    }
+  },
 }

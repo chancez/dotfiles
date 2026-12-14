@@ -61,7 +61,7 @@ return {
       auto_create = function()
         return not vim.startswith(vim.fn.getcwd(), vim.fn.expand('~/Downloads'))
       end,
-      close_filetypes_on_save = { "neotest-output", "neotest-output-panel", "neotest-summary", 'agent-session' },
+      close_filetypes_on_save = { "neotest-output", "neotest-output-panel", "neotest-summary", 'agent-session', 'aerial' },
       -- Don't close quickfix
       -- close_unsupported_windows = false,
       session_lens = {
