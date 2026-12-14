@@ -300,6 +300,9 @@ use_daemon = true
 "~/.codex/skills/gr-walkthrough"  = { source = "~/projects/gr/skills/gr-walkthrough",     mode = "symlink" }
 "~/.agents/skills/gr-walkthrough" = { source = "~/projects/gr/skills/gr-walkthrough",     mode = "symlink" }
 
+# gr's Stop hook, which wakes Claude on gr feedback, linked to the local checkout
+"~/.claude/scripts/gr-wake.sh" = { source = "~/projects/gr/contrib/claude/gr-wake.sh", mode = "symlink" }
+
 "~/.claude/skills/kspaces"    = { source = "~/projects/kspaces/skills/kspaces",     mode = "symlink" }
 "~/.codex/skills/kspaces"     = { source = "~/projects/kspaces/skills/kspaces",     mode = "symlink" }
 "~/.agents/skills/kspaces"    = { source = "~/projects/kspaces/skills/kspaces",     mode = "symlink" }
