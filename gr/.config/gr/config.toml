@@ -7,3 +7,6 @@ auto_advance = true
 
 [editor]
 vim = true
+
+[github]
+skip_authors = ["*[bot]", "github-actions"]
