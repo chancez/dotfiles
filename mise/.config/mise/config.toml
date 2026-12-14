@@ -296,6 +296,10 @@ use_daemon = true
 "~/.codex/skills/gr-review"  = { source = "~/projects/gr/skills/gr-review",     mode = "symlink" }
 "~/.agents/skills/gr-review" = { source = "~/projects/gr/skills/gr-review",     mode = "symlink" }
 
+"~/.claude/skills/gr-walkthrough" = { source = "~/projects/gr/skills/gr-walkthrough",     mode = "symlink" }
+"~/.codex/skills/gr-walkthrough"  = { source = "~/projects/gr/skills/gr-walkthrough",     mode = "symlink" }
+"~/.agents/skills/gr-walkthrough" = { source = "~/projects/gr/skills/gr-walkthrough",     mode = "symlink" }
+
 "~/.claude/skills/kspaces"    = { source = "~/projects/kspaces/skills/kspaces",     mode = "symlink" }
 "~/.codex/skills/kspaces"     = { source = "~/projects/kspaces/skills/kspaces",     mode = "symlink" }
 "~/.agents/skills/kspaces"    = { source = "~/projects/kspaces/skills/kspaces",     mode = "symlink" }
