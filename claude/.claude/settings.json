@@ -110,6 +110,12 @@
             "command": "agora doorbell --wait 30m",
             "timeout": 1800,
             "asyncRewake": true
+          },
+          {
+            "type": "command",
+            "command": "~/.claude/scripts/gr-wake.sh",
+            "timeout": 1900,
+            "asyncRewake": true
           }
         ]
       }
