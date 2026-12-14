@@ -187,29 +187,32 @@ vim.api.nvim_create_autocmd({ 'FileType' }, {
   end,
 })
 
--- Automatically attach the correct CRD schema to YAML files when the
--- yaml-language-server starts
-vim.api.nvim_create_autocmd('FileType', {
-  pattern = 'yaml',
+-- Map Kubernetes manifests to yamlls's "kubernetes" schema. yamlls then picks
+-- the built-in or CRD schema (datreeio/CRDs-catalog) from apiVersion and kind.
+vim.api.nvim_create_autocmd('LspAttach', {
   callback = function(args)
-    local bufnr = args.buf
-    -- Wait for the yaml-language-server to start
-    local clients = vim.lsp.get_clients({ name = 'yamlls', bufnr = bufnr })
-    if #clients > 0 then
-      -- If the server is already running, call init()
-      require('config.yaml-k8s-crds').init(bufnr)
-    else
-      -- If the server is not running, wait for it to start
-      vim.api.nvim_create_autocmd('LspAttach', {
-        once = true,
-        buffer = bufnr,
-        callback = function(lsp_args)
-          local client = vim.lsp.get_client_by_id(lsp_args.data.client_id)
-          if client and client.name == 'yamlls' then
-            require('config.yaml-k8s-crds').init(bufnr)
-          end
-        end,
-      })
+    local client = vim.lsp.get_client_by_id(args.data.client_id)
+    if not client or client.name ~= 'yamlls' or vim.bo[args.buf].filetype ~= 'yaml' then
+      return
+    end
+    local lines = vim.api.nvim_buf_get_lines(args.buf, 0, -1, false)
+    local api_version, kind = false, false
+    for _, line in ipairs(lines) do
+      api_version = api_version or line:match('^apiVersion:%s*%S') ~= nil
+      kind = kind or line:match('^kind:%s*%S') ~= nil
+    end
+    if not (api_version and kind) then
+      return
+    end
+    client.settings.yaml = client.settings.yaml or {}
+    local schemas = client.settings.yaml.schemas or {}
+    client.settings.yaml.schemas = schemas
+    schemas.kubernetes = schemas.kubernetes or {}
+    local files = schemas.kubernetes
+    local path = vim.api.nvim_buf_get_name(args.buf)
+    if not vim.tbl_contains(files, path) then
+      table.insert(files, path)
+      client:notify('workspace/didChangeConfiguration', { settings = client.settings })
     end
   end,
 })
