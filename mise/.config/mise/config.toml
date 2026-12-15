@@ -161,8 +161,9 @@ op = { version = "latest", os = ["linux"] }
 # "latest" until 2026-12-14; go back to "latest" after that.
 fnox = "1.52.0"
 
-# Render mermaidjs diagrams locally
-"npm:@mermaid-js/mermaid-cli" = "latest"
+# Render mermaidjs diagrams locally. aube skips dependency install scripts, so run puppeteer's
+# postinstall by hand to download the Chrome it needs into ~/.cache/puppeteer.
+"npm:@mermaid-js/mermaid-cli" = { version = "latest", postinstall = "node $MISE_TOOL_INSTALL_PATH/node_modules/.mise/puppeteer@*/node_modules/puppeteer/install.mjs" }
 kind = "latest"
 # zmx is kept installed alongside cm during the trial, so a session can be moved back if needed.
 zmx = "latest"
