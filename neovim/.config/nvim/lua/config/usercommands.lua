@@ -203,7 +203,13 @@ vim.api.nvim_create_user_command('PrintYAMLKeyPath', function()
   end
 end, { desc = "Print the dot-separated YAML key path at cursor" })
 
--- Render the mermaid block under the cursor to SVG and open it externally
-vim.api.nvim_create_user_command('MermaidOpen', function()
-  require('config.mermaid').open()
-end, { desc = "Render the mermaid block under the cursor and open it externally" })
+-- Render the mermaid block under the cursor to SVG and open it externally, optionally with
+-- the given viewer command (e.g. :MermaidOpen open -a Safari)
+vim.api.nvim_create_user_command('MermaidOpen', function(cmd)
+  require('config.mermaid').open(#cmd.fargs > 0 and cmd.fargs or nil)
+end, { nargs = '*', complete = 'shellcmd', desc = "Render the mermaid block under the cursor and open it externally" })
+
+-- Re-render the mermaid block under the cursor over its SVG without opening it
+vim.api.nvim_create_user_command('MermaidRender', function()
+  require('config.mermaid').render()
+end, { desc = "Re-render the mermaid block under the cursor without opening it" })

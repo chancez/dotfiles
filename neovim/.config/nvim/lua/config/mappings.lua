@@ -118,6 +118,7 @@ map('n', '<leader>td', ':ToggleDiagnostics<CR>', { desc = 'Toggle diagnostics', 
 map('n', '<leader>d', function() vim.diagnostic.open_float() end, { desc = 'Open diagnostics' })
 
 map('n', '<leader>md', ':MermaidOpen<CR>', { desc = 'Open mermaid diagram under cursor', silent = true })
+map('n', '<leader>mr', ':MermaidRender<CR>', { desc = 'Re-render mermaid diagram under cursor', silent = true })
 
 -- Jump to next/previous git conflict marker
 local conflict_pat = [[^\(<<<<<<<\|=======\|>>>>>>>\)]]
