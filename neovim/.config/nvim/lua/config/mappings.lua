@@ -117,6 +117,8 @@ map('n', '<leader>tq', function() vim.diagnostic.setqflist() end, { desc = 'Send
 map('n', '<leader>td', ':ToggleDiagnostics<CR>', { desc = 'Toggle diagnostics', silent = true })
 map('n', '<leader>d', function() vim.diagnostic.open_float() end, { desc = 'Open diagnostics' })
 
+map('n', '<leader>md', ':MermaidOpen<CR>', { desc = 'Open mermaid diagram under cursor', silent = true })
+
 -- Jump to next/previous git conflict marker
 local conflict_pat = [[^\(<<<<<<<\|=======\|>>>>>>>\)]]
 map('n', ']n', function() vim.fn.search(conflict_pat, 'W') end, { desc = 'Next conflict marker' })
