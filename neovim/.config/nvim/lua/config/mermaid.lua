@@ -9,7 +9,19 @@ M.config = {
   viewer = nil,
   -- Re-render opened diagrams when their buffer is written.
   render_on_save = true,
+  -- Passed to mmdc with -c. Without useMaxWidth = false the root <svg> gets width="100%"
+  -- instead of pixel sizes, and some viewers (Gapplin) then refuse to zoom. Each diagram type
+  -- has its own useMaxWidth, xyChart ignores it.
+  mermaid = {},
 }
+
+for _, type in ipairs({
+  'architecture', 'block', 'c4', 'class', 'er', 'flowchart', 'gantt', 'gitGraph', 'journey',
+  'kanban', 'mindmap', 'packet', 'pie', 'quadrantChart', 'radar', 'requirement', 'sankey',
+  'sequence', 'state', 'timeline', 'treeView', 'xyChart',
+}) do
+  M.config.mermaid[type] = { useMaxWidth = false }
+end
 
 ---@class mermaid.Block
 ---@field index integer 1-based position among the buffer's mermaid blocks
@@ -113,13 +125,16 @@ local function render(source, path, on_done)
   vim.fn.mkdir(vim.fs.dirname(path), 'p')
   local input = path .. '.mmd'
   local tmp = path .. '.tmp.svg'
+  local config = path .. '.json'
   vim.fn.writefile(vim.split(source, '\n'), input)
   local opts = M.config
+  vim.fn.writefile({ vim.json.encode(opts.mermaid) }, config)
   vim.system(
-    { 'mmdc', '--quiet', '-i', input, '-o', tmp, '-t', opts.theme, '-b', opts.background },
+    { 'mmdc', '--quiet', '-i', input, '-o', tmp, '-t', opts.theme, '-b', opts.background, '-c', config },
     { text = true },
     vim.schedule_wrap(function(res)
       os.remove(input)
+      os.remove(config)
       state.running = false
       if res.code ~= 0 then
         os.remove(tmp)
